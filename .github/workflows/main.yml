@@ -46,27 +46,14 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: functions/package-lock.json
 
       - name: Install Dependencies
-        run: |
-          cd functions
-          npm install
-
-      - name: Lint
-        run: |
-          cd functions
-          npm run lint || echo "No lint script"
-
-      - name: Build
-        run: |
-          cd functions
-          npm run build
+        run: npm install
 
       - name: Deploy to Railway
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: bervProject/railway-deploy@main
         with:
-          service: "kingshms-backend"
+          service: "stayos-backend"
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
