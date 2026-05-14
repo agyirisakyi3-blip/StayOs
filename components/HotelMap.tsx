@@ -1,12 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { Room, RoomStatus, RoomCategory, Booking } from '../types';
-import { 
-  Layers, 
-  Map as MapIcon, 
-  Info, 
-  CheckCircle2, 
-  UserCheck, 
-  Clock, 
+import {
+  Layers,
+  Map as MapIcon,
+  Info,
+  CheckCircle2,
+  UserCheck,
+  Clock,
   Hammer,
   Navigation,
   ChevronRight,
@@ -66,11 +66,10 @@ const HotelMap: React.FC<HotelMapProps> = ({ rooms, categories, bookings, onRoom
               <button
                 key={floor}
                 onClick={() => setActiveFloor(floor)}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all group ${
-                  activeFloor === floor 
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/20' 
+                className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all group ${activeFloor === floor
+                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/20'
                     : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-100'
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <Layers size={18} className={activeFloor === floor ? 'text-indigo-200' : 'text-slate-400'} />
@@ -120,7 +119,9 @@ const HotelMap: React.FC<HotelMapProps> = ({ rooms, categories, bookings, onRoom
                   <p className="text-sm font-black text-indigo-600">{roomsOnFloor.filter(r => r.status === RoomStatus.OCCUPIED).length}</p>
                 </div>
               </div>
-              <button className="p-3 bg-slate-50 text-slate-400 rounded-2xl hover:text-slate-600 hover:bg-slate-100 transition-all border border-slate-100">
+              <button
+                aria-label="Fullscreen View"
+                className="p-3 bg-slate-50 text-slate-400 rounded-2xl hover:text-slate-600 hover:bg-slate-100 transition-all border border-slate-100">
                 <Maximize2 size={20} />
               </button>
             </div>
@@ -128,55 +129,54 @@ const HotelMap: React.FC<HotelMapProps> = ({ rooms, categories, bookings, onRoom
 
           {/* Schematic Layout */}
           <div className="flex-1 bg-slate-50/50 rounded-[32px] border-4 border-dashed border-slate-100 p-10 relative overflow-hidden">
-             {/* Schematic Hallway Effect */}
-             <div className="absolute inset-x-10 top-1/2 -translate-y-1/2 h-20 bg-white/40 border-y border-slate-200 z-0 pointer-events-none" />
-             
-             <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-8">
-               {roomsOnFloor.map(room => {
-                 const cat = categories.find(c => c.id === room.categoryId);
-                 const activeBooking = bookings.find(b => b.roomId === room.id && b.status === 'checked-in');
-                 
-                 return (
-                   <button
-                     key={room.id}
-                     onClick={() => onRoomClick(room)}
-                     className={`group relative h-36 rounded-3xl border-2 transition-all hover:scale-105 active:scale-95 flex flex-col p-4 shadow-sm hover:shadow-xl ${
-                       getStatusLightColor(room.status)
-                     } ${room.status === RoomStatus.AVAILABLE ? 'hover:border-emerald-500' : 'hover:border-indigo-500'}`}
-                   >
-                     <div className="flex items-start justify-between w-full">
-                       <span className="text-xl font-black">{room.number}</span>
-                       <div className={`p-1.5 rounded-lg bg-white/50 backdrop-blur-sm`}>
-                         {room.status === RoomStatus.AVAILABLE && <CheckCircle2 size={14} />}
-                         {room.status === RoomStatus.OCCUPIED && <UserCheck size={14} />}
-                         {room.status === RoomStatus.CLEANING && <Clock size={14} />}
-                         {room.status === RoomStatus.MAINTENANCE && <Hammer size={14} />}
-                       </div>
-                     </div>
-                     
-                     <div className="mt-auto text-left">
-                       <p className="text-[10px] font-bold opacity-70 uppercase tracking-widest truncate">{cat?.name}</p>
-                       {activeBooking && (
-                         <div className="mt-1.5 flex items-center gap-1">
-                           <div className="w-1 h-1 bg-indigo-400 rounded-full animate-pulse" />
-                           <p className="text-[9px] font-black truncate text-indigo-700">GUEST IN-HOUSE</p>
-                         </div>
-                       )}
-                     </div>
+            {/* Schematic Hallway Effect */}
+            <div className="absolute inset-x-10 top-1/2 -translate-y-1/2 h-20 bg-white/40 border-y border-slate-200 z-0 pointer-events-none" />
 
-                     {/* Tooltip on hover (simulated) */}
-                     <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-black/5 rounded-3xl pointer-events-none" />
-                   </button>
-                 );
-               })}
-             </div>
+            <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-8">
+              {roomsOnFloor.map(room => {
+                const cat = categories.find(c => c.id === room.categoryId);
+                const activeBooking = bookings.find(b => b.roomId === room.id && b.status === 'checked-in');
 
-             {roomsOnFloor.length === 0 && (
-               <div className="h-full flex flex-col items-center justify-center text-slate-300 py-20">
-                 <MapIcon size={48} className="mb-4 opacity-20" />
-                 <p className="font-bold">No rooms configured for this level.</p>
-               </div>
-             )}
+                return (
+                  <button
+                    key={room.id}
+                    onClick={() => onRoomClick(room)}
+                    className={`group relative h-36 rounded-3xl border-2 transition-all hover:scale-105 active:scale-95 flex flex-col p-4 shadow-sm hover:shadow-xl ${getStatusLightColor(room.status)
+                      } ${room.status === RoomStatus.AVAILABLE ? 'hover:border-emerald-500' : 'hover:border-indigo-500'}`}
+                  >
+                    <div className="flex items-start justify-between w-full">
+                      <span className="text-xl font-black">{room.number}</span>
+                      <div className={`p-1.5 rounded-lg bg-white/50 backdrop-blur-sm`}>
+                        {room.status === RoomStatus.AVAILABLE && <CheckCircle2 size={14} />}
+                        {room.status === RoomStatus.OCCUPIED && <UserCheck size={14} />}
+                        {room.status === RoomStatus.CLEANING && <Clock size={14} />}
+                        {room.status === RoomStatus.MAINTENANCE && <Hammer size={14} />}
+                      </div>
+                    </div>
+
+                    <div className="mt-auto text-left">
+                      <p className="text-[10px] font-bold opacity-70 uppercase tracking-widest truncate">{cat?.name}</p>
+                      {activeBooking && (
+                        <div className="mt-1.5 flex items-center gap-1">
+                          <div className="w-1 h-1 bg-indigo-400 rounded-full animate-pulse" />
+                          <p className="text-[9px] font-black truncate text-indigo-700">GUEST IN-HOUSE</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Tooltip on hover (simulated) */}
+                    <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-black/5 rounded-3xl pointer-events-none" />
+                  </button>
+                );
+              })}
+            </div>
+
+            {roomsOnFloor.length === 0 && (
+              <div className="h-full flex flex-col items-center justify-center text-slate-300 py-20">
+                <MapIcon size={48} className="mb-4 opacity-20" />
+                <p className="font-bold">No rooms configured for this level.</p>
+              </div>
+            )}
           </div>
 
           <div className="mt-8 flex items-center justify-center gap-8">

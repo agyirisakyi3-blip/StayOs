@@ -19,7 +19,19 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+
+// Initialize Analytics conditionally (avoid localhost/dev errors)
+let analytics: any = null;
+if (typeof window !== 'undefined') {
+  // Check if we are in a production environment or if explicitly enabled
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  if (!isLocalhost) {
+    analytics = getAnalytics(app);
+  } else {
+    console.log('Firebase Analytics disabled on localhost');
+  }
+}
+
 const storage = getStorage(app);
 
 async function uploadCategoryImage(categoryId: string, file: File): Promise<string> {

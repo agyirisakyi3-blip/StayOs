@@ -65,7 +65,7 @@ This guide provides comprehensive testing procedures for all back-end services i
 
 1. **Open the main application**:
 
-   ```
+   ```text
    http://localhost:3000
    ```
 
@@ -87,7 +87,7 @@ This guide provides comprehensive testing procedures for all back-end services i
 
 **Expected Output**:
 
-```
+```text
 🔧 KingsHMS Back-End Testing Suite
 ════════════════════════════════════════════════════════════
 
@@ -447,21 +447,21 @@ localStorage.removeItem('kingshms_bookings');
 
 ### Success Criteria
 
-**✅ Excellent (90-100%)**
+#### ✅ Excellent (90-100%)
 
 - All services load correctly
 - All CRUD operations work
 - Security features functioning
 - No failures, minimal warnings
 
-**⚠️ Good (70-89%)**
+#### ⚠️ Good (70-89%)
 
 - Most services work
 - Minor API connection issues (expected)
 - Some warnings about optional features
 - Core functionality intact
 
-**❌ Needs Work (<70%)**
+#### ❌ Needs Work (<70%)
 
 - Services failing to load
 - CRUD operations broken

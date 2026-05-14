@@ -19,7 +19,7 @@ Open your web browser (Chrome, Firefox, Edge, etc.)
 
 Go to the main application URL:
 
-```
+```text
 http://localhost:3000
 ```
 
@@ -44,7 +44,7 @@ http://localhost:3000
 - Developer Tools panel appears (usually at bottom or right side)
 - Multiple tabs: Elements, Console, Network, etc.
 
-**Click on the "Console" tab**
+#### Click on the "Console" tab
 
 ---
 
@@ -62,7 +62,7 @@ document.head.appendChild(script);
 
 **✅ What you should see:**
 
-```
+```text
 ✅ Test widget loaded!
 💡 Click the widget or use: window.runComponentTests()
 ```
@@ -99,7 +99,7 @@ Then press Enter.
 
 You should see statistics like:
 
-```
+```text
 ┌────────────────────────────────┐
 │ 🧪 Component Tests          × │
 ├────────────────────────────────┤
@@ -332,7 +332,7 @@ For documentation, take screenshots of:
 
 After testing, document your findings:
 
-```
+```text
 KingsHMS Front-End Test Results
 ================================
 Date: [Current Date]

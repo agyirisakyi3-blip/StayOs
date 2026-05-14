@@ -34,7 +34,7 @@ const TaskTemplateForm: React.FC<TaskTemplateFormProps> = ({ onClose, onSubmit, 
             <Copy size={20} />
             {initialData ? 'Edit Template' : 'Create Task Template'}
           </h2>
-          <button onClick={onClose} className="p-1 hover:bg-white/10 rounded-lg transition-colors">
+          <button onClick={onClose} aria-label="Close modal" className="p-1 hover:bg-white/10 rounded-lg transition-colors">
             <X size={24} />
           </button>
         </div>
@@ -83,8 +83,10 @@ const TaskTemplateForm: React.FC<TaskTemplateFormProps> = ({ onClose, onSubmit, 
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Type</label>
+              <label htmlFor="task-type" className="text-xs font-bold text-slate-500 uppercase tracking-wider">Type</label>
               <select
+                id="task-type"
+                aria-label="Task type"
                 className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:outline-none text-sm font-medium"
                 value={formData.type}
                 onChange={e => setFormData({ ...formData, type: e.target.value as TaskType })}
@@ -93,10 +95,12 @@ const TaskTemplateForm: React.FC<TaskTemplateFormProps> = ({ onClose, onSubmit, 
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+              <label htmlFor="task-priority" className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
                 <BarChart2 size={14} /> Default Priority
               </label>
               <select
+                id="task-priority"
+                aria-label="Task priority"
                 className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:outline-none text-sm font-medium"
                 value={formData.priority}
                 onChange={e => setFormData({ ...formData, priority: e.target.value as TaskPriority })}

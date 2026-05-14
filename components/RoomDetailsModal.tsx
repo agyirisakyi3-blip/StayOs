@@ -48,7 +48,7 @@ const RoomDetailsModal: React.FC<RoomDetailsModalProps> = ({ room, category, boo
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-xl transition-colors">
+          <button onClick={onClose} aria-label="Close modal" className="p-2 hover:bg-white/10 rounded-xl transition-colors">
             <X size={28} />
           </button>
         </div>
@@ -80,11 +80,11 @@ const RoomDetailsModal: React.FC<RoomDetailsModalProps> = ({ room, category, boo
               {/* Room Rating Section */}
               <section className="p-6 bg-amber-50 rounded-3xl border border-amber-100">
                 <h3 className="text-xs font-black text-amber-500 uppercase tracking-widest mb-2 flex items-center gap-2">
-                   <Star size={14} /> Guest Satisfaction
+                  <Star size={14} /> Guest Satisfaction
                 </h3>
                 <div className="flex items-center gap-3">
                   <span className="text-3xl font-black text-amber-700">
-                    {feedback.length > 0 
+                    {feedback.length > 0
                       ? (feedback.reduce((a, b) => a + b.rating, 0) / feedback.length).toFixed(1)
                       : 'N/A'}
                   </span>
@@ -116,9 +116,8 @@ const RoomDetailsModal: React.FC<RoomDetailsModalProps> = ({ room, category, boo
                               <User size={14} className="text-slate-400" />
                               {booking.guestName}
                             </span>
-                            <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${
-                              booking.status === 'checked-in' ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-50 text-slate-500'
-                            }`}>
+                            <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded ${booking.status === 'checked-in' ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-50 text-slate-500'
+                              }`}>
                               {booking.status}
                             </span>
                           </div>
@@ -127,7 +126,7 @@ const RoomDetailsModal: React.FC<RoomDetailsModalProps> = ({ room, category, boo
                             <ArrowRight size={12} />
                             <span>{booking.checkOut}</span>
                           </div>
-                          
+
                           {(booking.specialRequests || booking.internalNotes) && (
                             <div className="space-y-2 pt-2 border-t border-slate-50">
                               {booking.specialRequests && (
@@ -210,9 +209,9 @@ const RoomDetailsModal: React.FC<RoomDetailsModalProps> = ({ room, category, boo
             </div>
           </div>
         </div>
-        
+
         <div className="p-6 bg-slate-50 border-t border-slate-100 flex justify-end gap-3">
-          <button 
+          <button
             onClick={onClose}
             className="px-8 py-3 bg-slate-900 text-white rounded-2xl font-bold hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10"
           >

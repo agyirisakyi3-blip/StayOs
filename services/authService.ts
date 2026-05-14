@@ -9,6 +9,48 @@ import { dbService } from './dbService';
 import { trackEvent, identifyUser, clearUserIdentity } from './monitoringService';
 import { AuditAction } from '../types';
 
+const MAX_LOGIN_ATTEMPTS = 5;
+const LOCKOUT_DURATION = 15 * 60 * 1000;
+const PROGRESSIVE_DELAYS = [0, 1000, 2000, 4000, 8000];
+
+const getLoginAttempts = (email: string): { count: number; lastAttempt: number; lockedUntil: number } => {
+  try {
+    const data = localStorage.getItem(`login_attempts_${email}`);
+    if (!data) return { count: 0, lastAttempt: 0, lockedUntil: 0 };
+    return JSON.parse(data);
+  } catch {
+    return { count: 0, lastAttempt: 0, lockedUntil: 0 };
+  }
+};
+
+const recordLoginAttempt = (email: string, success: boolean) => {
+  try {
+    if (success) {
+      localStorage.removeItem(`login_attempts_${email}`);
+      return;
+    }
+    const attempts = getLoginAttempts(email);
+    attempts.count += 1;
+    attempts.lastAttempt = Date.now();
+    if (attempts.count >= MAX_LOGIN_ATTEMPTS) {
+      attempts.lockedUntil = Date.now() + LOCKOUT_DURATION;
+    }
+    localStorage.setItem(`login_attempts_${email}`, JSON.stringify(attempts));
+  } catch {
+    // localStorage not available
+  }
+};
+
+const getSessionToken = (user: StaffMember): string => {
+  const payload = {
+    userId: user.id,
+    userName: user.name,
+    role: user.permissionRole,
+    timestamp: Date.now(),
+  };
+  return btoa(JSON.stringify(payload));
+};
+
 // Password hashing helpers
 // v1 format: v1$<saltHex>$<hashHex>
 export const hashPassword = async (password: string): Promise<string> => {
@@ -105,22 +147,27 @@ export const hasPermission = (userRole: UserRole, requiredRole: UserRole): boole
   return roleHierarchy[userRole] >= roleHierarchy[requiredRole];
 };
 
-// CSRF token generation
-const generateCSRFToken = (): string =>
-  Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+// CSRF token generation using crypto.getRandomValues
+const generateCSRFToken = (): string => {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes).map(b => b.toString(36).padStart(2, '0')).join('');
+};
 
 class AuthService {
   private currentUser: StaffMember | null = null;
   private currentCompanyId: string | null = null;
-  private sessionTimeout: number = 8 * 60 * 60 * 1000; // 8 hours
+  private sessionTimeout: number = 8 * 60 * 60 * 1000;
   private csrfToken: string = generateCSRFToken();
 
   async login(
     email: string,
     password: string,
     staffMembers: StaffMember[]
-  ): Promise<{ success: boolean; user?: StaffMember; error?: string }> {
-    if (!validateEmail(email)) {
+  ): Promise<{ success: boolean; user?: StaffMember; error?: string; locked?: boolean; delay?: number }> {
+    const sanitizedEmail = email?.trim().toLowerCase() || '';
+
+    if (!validateEmail(sanitizedEmail)) {
       return { success: false, error: 'Invalid email format' };
     }
 
@@ -129,32 +176,67 @@ class AuthService {
       return { success: false, error: 'Password does not meet security requirements' };
     }
 
-    const user = staffMembers.find(s => s.email === email);
+    // Brute force check
+    const attempts = getLoginAttempts(sanitizedEmail);
+    if (attempts.lockedUntil > Date.now()) {
+      const remaining = Math.ceil((attempts.lockedUntil - Date.now()) / 1000);
+      trackEvent('auth_blocked', { email: sanitizedEmail, reason: 'account_locked' });
+      return {
+        success: false,
+        error: `Account temporarily locked. Try again in ${remaining} seconds.`,
+        locked: true,
+      };
+    }
+
+    // Progressive delay
+    const delay = PROGRESSIVE_DELAYS[Math.min(attempts.count, PROGRESSIVE_DELAYS.length - 1)];
+    if (delay > 0) {
+      await new Promise(r => setTimeout(r, delay));
+    }
+
+    const user = staffMembers.find(s => s.email === sanitizedEmail);
     if (!user || !user.password) {
+      recordLoginAttempt(sanitizedEmail, false);
+      trackEvent('auth_failure', { email: sanitizedEmail, reason: 'user_not_found' });
       return { success: false, error: 'Invalid credentials' };
     }
 
     const isValidPassword = await verifyPassword(password, user.password);
     if (!isValidPassword) {
-      trackEvent('auth_failure', { email, reason: 'invalid_credentials' });
-      return { success: false, error: 'Invalid credentials' };
+      recordLoginAttempt(sanitizedEmail, false);
+      trackEvent('auth_failure', { email: sanitizedEmail, reason: 'invalid_credentials' });
+
+      const newAttempts = getLoginAttempts(sanitizedEmail);
+      const remainingAttempts = MAX_LOGIN_ATTEMPTS - newAttempts.count;
+      const msg = remainingAttempts > 0
+        ? `Invalid credentials. ${remainingAttempts} attempt(s) remaining.`
+        : 'Account temporarily locked due to too many failed attempts.';
+
+      return { success: false, error: msg };
     }
+
+    // Success — reset attempts
+    recordLoginAttempt(sanitizedEmail, true);
 
     this.currentUser = user;
     this.setSession(user);
+    this.refreshCSRFToken();
 
-    // Monitoring
     identifyUser(user.id, {
       email: user.email,
       name: user.name,
       role: user.permissionRole,
-      companyId: user.companyId
+      companyId: user.companyId,
     });
     trackEvent('auth_success', { userId: user.id });
 
+    // Store session token for API auth
+    try {
+      localStorage.setItem('session_token', getSessionToken(user));
+    } catch {}
+
     const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : 'Server/Node.js';
-    
-    // Audit Log
+
     dbService.addAuditLog({
       userId: user.id,
       userName: user.name,
@@ -169,7 +251,6 @@ class AuthService {
 
   logout(): void {
     if (this.currentUser) {
-      // Audit Log
       dbService.addAuditLog({
         userId: this.currentUser.id,
         userName: this.currentUser.name,
@@ -183,6 +264,9 @@ class AuthService {
     this.currentUser = null;
     this.clearSession();
     clearUserIdentity();
+    try {
+      localStorage.removeItem('session_token');
+    } catch {}
   }
 
   getCurrentUser(): StaffMember | null {
@@ -222,6 +306,15 @@ class AuthService {
     localStorage.removeItem('luxestay_session');
   }
 
+  // Get session token for API auth
+  getSessionToken(): string | null {
+    try {
+      return localStorage.getItem('session_token');
+    } catch {
+      return null;
+    }
+  }
+
   // Data encryption for sensitive information
   async encryptData(data: string): Promise<string> {
     const encoder = new TextEncoder();
@@ -254,7 +347,7 @@ class AuthService {
     try {
       const combined = new Uint8Array(atob(encryptedData).split('').map(c => c.charCodeAt(0)));
       const iv = combined.slice(0, 12);
-      const keyArray = combined.slice(12, 44); // 32 bytes for AES-256 key
+      const keyArray = combined.slice(12, 44);
       const encrypted = combined.slice(44);
 
       const key = await crypto.subtle.importKey(
@@ -278,7 +371,6 @@ class AuthService {
     }
   }
 
-  // Expose utilities as instance methods (for tests)
   async hashPassword(password: string): Promise<string> { return hashPassword(password); }
   async verifyPassword(password: string, storedHash: string): Promise<boolean> { return verifyPassword(password, storedHash); }
   validatePassword(password: string) { return validatePassword(password); }
@@ -297,7 +389,6 @@ class AuthService {
     return encrypted;
   }
 
-  // Password reset functionality
   async requestPasswordReset(email: string, staffMembers: StaffMember[]): Promise<{ success: boolean; error?: string }> {
     if (!validateEmail(email)) {
       return { success: false, error: 'Invalid email format' };
@@ -305,23 +396,20 @@ class AuthService {
 
     const user = staffMembers.find(s => s.email === email);
     if (!user) {
-      // Don't reveal if email exists for security
-      return { success: true }; // Pretend success to avoid email enumeration
+      return { success: true };
     }
 
-    // Generate a temporary reset token (in production, this would be stored securely)
-    const resetToken = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    const resetExpiry = Date.now() + (15 * 60 * 1000); // 15 minutes
+    const bytes = new Uint8Array(24);
+    crypto.getRandomValues(bytes);
+    const resetToken = Array.from(bytes).map(b => b.toString(36).padStart(2, '0')).join('');
+    const resetExpiry = Date.now() + (15 * 60 * 1000);
 
-    // Store reset token temporarily (in production, use database)
     if (typeof window !== 'undefined' && window.localStorage) {
       localStorage.setItem(`reset_${email}`, JSON.stringify({ token: resetToken, expiry: resetExpiry }));
     }
 
-    // In production, send email with reset link
     console.log(`Password reset requested for ${email}. Reset token: ${resetToken}`);
 
-    // Audit Log
     dbService.addAuditLog({
       userId: user.id,
       userName: user.name,
@@ -344,7 +432,6 @@ class AuthService {
       return { success: false, error: passwordValidation.errors.join(', ') };
     }
 
-    // Verify reset token
     if (typeof window !== 'undefined' && window.localStorage) {
       const storedReset = localStorage.getItem(`reset_${email}`);
       if (!storedReset) {
@@ -366,16 +453,13 @@ class AuthService {
       return { success: false, error: 'User not found' };
     }
 
-    // Hash new password
     const hashedPassword = await hashPassword(newPassword);
     staffMembers[userIndex].password = hashedPassword;
 
-    // Clear reset token
     if (typeof window !== 'undefined' && window.localStorage) {
       localStorage.removeItem(`reset_${email}`);
     }
 
-    // Audit Log
     dbService.addAuditLog({
       userId: staffMembers[userIndex].id,
       userName: staffMembers[userIndex].name,
@@ -389,7 +473,6 @@ class AuthService {
   }
 
   async adminResetPassword(adminUser: StaffMember, targetUserId: string, newPassword: string, staffMembers: StaffMember[]): Promise<{ success: boolean; error?: string }> {
-    // Check if admin has permission
     if (!hasPermission(adminUser.permissionRole, UserRole.ADMIN)) {
       return { success: false, error: 'Insufficient permissions' };
     }
@@ -404,11 +487,9 @@ class AuthService {
       return { success: false, error: 'User not found' };
     }
 
-    // Hash new password
     const hashedPassword = await hashPassword(newPassword);
     staffMembers[userIndex].password = hashedPassword;
 
-    // Audit Log
     dbService.addAuditLog({
       userId: adminUser.id,
       userName: adminUser.name,
@@ -421,10 +502,21 @@ class AuthService {
     return { success: true };
   }
 
-  // CSRF protection methods
   getCSRFToken(): string { return this.csrfToken; }
   validateCSRFToken(token: string): boolean { return this.csrfToken === token; }
   refreshCSRFToken(): void { this.csrfToken = generateCSRFToken(); }
+
+  // Get login attempt info for security dashboard
+  getLoginAttemptInfo(): { locked: boolean; remainingLockout: number; recentAttempts: number } {
+    const email = this.currentUser?.email;
+    if (!email) return { locked: false, remainingLockout: 0, recentAttempts: 0 };
+    const attempts = getLoginAttempts(email);
+    return {
+      locked: attempts.lockedUntil > Date.now(),
+      remainingLockout: Math.max(0, attempts.lockedUntil - Date.now()),
+      recentAttempts: attempts.count,
+    };
+  }
 }
 
 export const authService = new AuthService();

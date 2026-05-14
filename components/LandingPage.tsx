@@ -77,7 +77,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStartBooking, onViewMenu })
           <div className="p-2 bg-indigo-600 rounded-xl text-white">
             <Hotel size={24} />
           </div>
-          <span className="text-xl font-black text-slate-900 tracking-tight">LuxeStay</span>
+          <span className="text-xl font-black text-slate-900 tracking-tight">StayOS</span>
         </div>
 
         <div className="flex items-center gap-6">
@@ -100,8 +100,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStartBooking, onViewMenu })
       <section className="relative h-[90vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/90 via-slate-900/80 to-slate-900/90 z-10" />
         <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: 'url(https://picsum.photos/seed/luxury-hotel/1920/1080)' }}
+          className="absolute inset-0 bg-cover bg-center bg-[url('https://picsum.photos/seed/luxury-hotel/1920/1080')]"
         />
         <div className="relative z-20 text-center text-white max-w-4xl mx-auto px-8">
           <div className="mb-6">
@@ -111,7 +110,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStartBooking, onViewMenu })
           </div>
           <h1 className="text-6xl md:text-7xl font-black tracking-tight mb-6 leading-tight">
             Experience
-            <span className="block text-indigo-300">LuxeStay</span>
+            <span className="block text-indigo-300">StayOS</span>
           </h1>
           <p className="text-xl md:text-2xl font-medium text-slate-200 mb-12 max-w-2xl mx-auto leading-relaxed">
             Where every moment becomes a cherished memory. Discover unparalleled luxury and exceptional service.
@@ -138,7 +137,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStartBooking, onViewMenu })
       <section className="py-24 px-8 bg-slate-50">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-black text-slate-900 mb-4">Why Choose LuxeStay?</h2>
+            <h2 className="text-4xl font-black text-slate-900 mb-4">Why Choose StayOS?</h2>
             <p className="text-xl text-slate-600 font-medium max-w-2xl mx-auto">
               Experience the difference that sets us apart from ordinary hotels.
             </p>
@@ -169,23 +168,30 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStartBooking, onViewMenu })
           <div className="bg-slate-50 p-8 rounded-[40px] border border-slate-100 shadow-sm">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700">Check-in Date</label>
+                <label htmlFor="checkin-date" className="text-sm font-bold text-slate-700">Check-in Date</label>
                 <input
+                  id="checkin-date"
                   type="date"
+                  aria-label="Check-in Date"
                   min={new Date().toISOString().split('T')[0]}
                   className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium"
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700">Check-out Date</label>
+                <label htmlFor="checkout-date" className="text-sm font-bold text-slate-700">Check-out Date</label>
                 <input
+                  id="checkout-date"
                   type="date"
+                  aria-label="Check-out Date"
                   className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium"
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-700">Guests</label>
-                <select className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium">
+                <label htmlFor="guests-select" className="text-sm font-bold text-slate-700">Guests</label>
+                <select
+                  id="guests-select"
+                  aria-label="Number of guests"
+                  className="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 font-medium">
                   <option>1 Guest</option>
                   <option>2 Guests</option>
                   <option>3 Guests</option>
@@ -211,7 +217,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStartBooking, onViewMenu })
           <div className="text-center mb-16">
             <h2 className="text-4xl font-black mb-4">What Our Guests Say</h2>
             <p className="text-xl text-slate-300 font-medium">
-              Real experiences from real guests who chose LuxeStay.
+              Real experiences from real guests who chose StayOS.
             </p>
           </div>
 
@@ -347,7 +353,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStartBooking, onViewMenu })
             <div className="p-2 bg-slate-900 rounded-xl text-white">
               <Hotel size={18} />
             </div>
-            <span className="text-sm font-black text-slate-900 tracking-tight uppercase">LuxeStay Hotels & Resorts</span>
+            <span className="text-sm font-black text-slate-900 tracking-tight uppercase">StayOS Hotels & Resorts</span>
           </div>
 
           <div className="flex gap-8 text-sm font-bold text-slate-400 uppercase tracking-widest">
@@ -360,7 +366,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onStartBooking, onViewMenu })
 
         <div className="max-w-6xl mx-auto mt-8 pt-8 border-t border-slate-100 text-center">
           <p className="text-sm text-slate-400 font-medium">
-            © 2024 LuxeStay Hotels & Resorts. All rights reserved.
+            © 2024 StayOS Hotels & Resorts. All rights reserved.
           </p>
         </div>
       </footer>

@@ -113,7 +113,7 @@ const StaffForm: React.FC<StaffFormProps> = ({ onClose, onSubmit, companyId }) =
       phone: formData.phone,
       status: StaffStatus.AVAILABLE,
       avatar: avatarPreview || `https://picsum.photos/seed/${formData.name.replace(/\s/g, '')}/100`,
-      password: 'password123',
+      password: 'SecurePass123!',
       accessKeys: [generateAccessKey()],
       restCredentials: encryptedCredentials
     };

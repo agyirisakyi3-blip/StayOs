@@ -63,12 +63,10 @@ jobs:
           cd functions
           npm run build
 
-      - name: Setup Railway Token
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: echo "RAILWAY_TOKEN=${{ secrets.RAILWAY_TOKEN }}" >> $GITHUB_ENV
-
       - name: Deploy to Railway
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: bervProject/railway-deploy@main
         with:
           service: "kingshms-backend"
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}

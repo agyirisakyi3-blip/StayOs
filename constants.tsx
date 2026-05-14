@@ -1,5 +1,5 @@
 
-import { Room, RoomStatus, Guest, Booking, RoomCategory, Task, TaskStatus, TaskPriority, TaskType, Feedback, StaffMember, StaffStatus, TaskTemplate, UserRole, MenuItem, Conversation, Language, Company } from './types';
+import { Room, RoomStatus, Guest, Booking, RoomCategory, Task, TaskStatus, TaskPriority, TaskType, Feedback, StaffMember, StaffStatus, TaskTemplate, UserRole, MenuItem, Conversation, StaffConversation, Language, Company, ConsentRecord, PrivacyRequest, DataRetentionPolicy } from './types';
 
 export const INITIAL_COMPANIES: Company[] = [
   {
@@ -29,6 +29,7 @@ export const TRANSLATIONS: Record<Language, any> = {
     staff: 'Staff Directory',
     tasks: 'Tasks',
     inbox: 'Staff Inbox',
+    staffChat: 'Staff Chat',
     feedback: 'Feedback',
     revenue: 'Revenue',
     analytics: 'Analytics',
@@ -43,7 +44,30 @@ export const TRANSLATIONS: Record<Language, any> = {
     vsLastMonth: 'vs last month',
     unfinishedTasks: 'Unfinished tasks',
     internalReviews: 'internal reviews',
-    occupied: 'Occupied'
+    occupied: 'Occupied',
+    privacy: 'Data Protection',
+    security: 'Security',
+    securityOverview: 'Security Overview',
+    privacyOverview: 'Privacy Overview',
+    guestPrivacy: 'Guest Privacy',
+    consentManagement: 'Consent Management',
+    auditLog: 'Audit Log',
+    dataRetention: 'Data Retention',
+    totalGuests: 'Total Guests',
+    consentRate: 'Consent Rate',
+    openRequests: 'Open Requests',
+    expiringRecords: 'Expiring Records',
+    pastRetention: 'Past Retention',
+    dataExport: 'Export Data',
+    rightToErasure: 'Right to Erasure',
+    anonymizeGuest: 'Anonymize Guest',
+    confirmAnonymize: 'This will permanently anonymize all personal data for this guest. This action cannot be undone.',
+    dataAccess: 'Data Access Request',
+    noAuditLogs: 'No audit logs recorded yet',
+    retentionPolicy: 'Retention Policy',
+    autoPurge: 'Auto Purge',
+    retentionDays: 'Retention Days',
+    recordsCount: 'Records',
   },
   fr: {
     dashboard: 'Tableau de bord',
@@ -54,6 +78,7 @@ export const TRANSLATIONS: Record<Language, any> = {
     staff: 'Annuaire du personnel',
     tasks: 'Tâches',
     inbox: 'Boîte de réception',
+    staffChat: 'Discussion personnel',
     feedback: 'Commentaires',
     revenue: 'Revenus',
     analytics: 'Analyses',
@@ -68,7 +93,30 @@ export const TRANSLATIONS: Record<Language, any> = {
     vsLastMonth: 'par rapport au mois dernier',
     unfinishedTasks: 'Tâches inachevées',
     internalReviews: 'avis internes',
-    occupied: 'Occupé'
+    occupied: 'Occupé',
+    privacy: 'Protection des données',
+    security: 'Sécurité',
+    securityOverview: 'Aperçu de la sécurité',
+    privacyOverview: 'Aperçu de la confidentialité',
+    guestPrivacy: 'Confidentialité des clients',
+    consentManagement: 'Gestion des consentements',
+    auditLog: 'Journal d\'audit',
+    dataRetention: 'Conservation des données',
+    totalGuests: 'Nombre total de clients',
+    consentRate: 'Taux de consentement',
+    openRequests: 'Demandes ouvertes',
+    expiringRecords: 'Enregistrements expirant',
+    pastRetention: 'Au-delà de la rétention',
+    dataExport: 'Exporter les données',
+    rightToErasure: 'Droit à l\'effacement',
+    anonymizeGuest: 'Anonymiser le client',
+    confirmAnonymize: 'Cela anonymisera définitivement toutes les données personnelles de ce client. Cette action est irréversible.',
+    dataAccess: 'Demande d\'accès aux données',
+    noAuditLogs: 'Aucun journal d\'audit enregistré',
+    retentionPolicy: 'Politique de conservation',
+    autoPurge: 'Purge automatique',
+    retentionDays: 'Jours de conservation',
+    recordsCount: 'Enregistrements',
   }
 };
 
@@ -98,6 +146,50 @@ export const INITIAL_CONVERSATIONS: Conversation[] = [
     messages: [
       { id: 'm4', sender: 'staff', text: 'Welcome to StayOS, Jane!', timestamp: '2024-05-21T14:00:00Z' },
       { id: 'm5', sender: 'guest', text: 'Thank you for the wine!', timestamp: '2024-05-21T14:30:00Z' },
+    ]
+  }
+];
+
+export const INITIAL_STAFF_CONVERSATIONS: StaffConversation[] = [
+  {
+    id: 'sc1',
+    participants: ['s1', 's3'],
+    participantNames: ['Maria Garcia', 'Sarah Chen'],
+    participantAvatars: ['https://picsum.photos/seed/s1/100', 'https://picsum.photos/seed/s3/100'],
+    lastMessage: 'Room 103 deep clean is done, ready for inspection.',
+    lastTimestamp: new Date().toISOString(),
+    unreadCount: 0,
+    messages: [
+      { id: 'sm1', senderId: 's3', senderName: 'Sarah Chen', text: 'Maria, is room 103 ready for check-in?', timestamp: '2026-05-14T09:00:00Z', read: true },
+      { id: 'sm2', senderId: 's1', senderName: 'Maria Garcia', text: 'Almost done, just finishing the bathroom sanitization.', timestamp: '2026-05-14T09:15:00Z', read: true },
+      { id: 'sm3', senderId: 's1', senderName: 'Maria Garcia', text: 'Room 103 deep clean is done, ready for inspection.', timestamp: new Date().toISOString(), read: true },
+    ]
+  },
+  {
+    id: 'sc2',
+    participants: ['s2', 's5'],
+    participantNames: ['Dave Miller', 'Agyiri Sakyi'],
+    participantAvatars: ['https://picsum.photos/seed/s2/100', 'https://picsum.photos/seed/s5/100'],
+    lastMessage: 'AC unit needs a replacement part, ordering now.',
+    lastTimestamp: new Date().toISOString(),
+    unreadCount: 1,
+    messages: [
+      { id: 'sm4', senderId: 's5', senderName: 'Agyiri Sakyi', text: 'Dave, what\'s the status on the AC in room 202?', timestamp: '2026-05-14T10:00:00Z', read: true },
+      { id: 'sm5', senderId: 's2', senderName: 'Dave Miller', text: 'AC unit needs a replacement part, ordering now.', timestamp: new Date().toISOString(), read: false },
+    ]
+  },
+  {
+    id: 'sc3',
+    participants: ['s3', 's4', 's5'],
+    participantNames: ['Sarah Chen', 'James Wilson', 'Agyiri Sakyi'],
+    participantAvatars: ['https://picsum.photos/seed/s3/100', 'https://picsum.photos/seed/s4/100', 'https://picsum.photos/seed/s5/100'],
+    lastMessage: 'VIP guest for suite 301 arriving at 3pm, prepare welcome kit.',
+    lastTimestamp: '2026-05-14T08:30:00Z',
+    unreadCount: 0,
+    messages: [
+      { id: 'sm6', senderId: 's5', senderName: 'Agyiri Sakyi', text: 'Team, VIP guest for suite 301 arriving at 3pm, prepare welcome kit.', timestamp: '2026-05-14T08:30:00Z', read: true },
+      { id: 'sm7', senderId: 's4', senderName: 'James Wilson', text: 'I\'ll arrange the champagne and fruit basket.', timestamp: '2026-05-14T08:35:00Z', read: true },
+      { id: 'sm8', senderId: 's3', senderName: 'Sarah Chen', text: 'Front desk will have keys ready and do a express check-in.', timestamp: '2026-05-14T08:40:00Z', read: true },
     ]
   }
 ];
@@ -223,9 +315,9 @@ export const INITIAL_STAFF: StaffMember[] = [
 ];
 
 export const INITIAL_CATEGORIES: RoomCategory[] = [
-  { id: 'cat1', companyId: 'luxestay', name: 'Standard Room', basePrice: 100, capacity: 2, amenities: ['Free Wi-Fi', 'TV', 'Work Desk', 'Mini Fridge', 'Air Conditioning'] },
-  { id: 'cat2', companyId: 'luxestay', name: 'Superior Room', basePrice: 150, capacity: 2, amenities: ['Free Wi-Fi', 'Mini Bar', 'Smart TV', 'Balcony', 'Room Service', 'Air Conditioning'] },
-  { id: 'cat3', companyId: 'luxestay', name: 'Deluxe Room', basePrice: 200, capacity: 2, amenities: ['Free Wi-Fi', 'Mini Bar', 'Ocean View', 'Smart TV', 'Balcony', 'Nespresso Machine', 'Bath Tub', 'Room Service'] },
+  { id: 'cat1', companyId: 'stayos', name: 'Standard Room', basePrice: 100, capacity: 2, amenities: ['Free Wi-Fi', 'TV', 'Work Desk', 'Mini Fridge', 'Air Conditioning'] },
+  { id: 'cat2', companyId: 'stayos', name: 'Superior Room', basePrice: 150, capacity: 2, amenities: ['Free Wi-Fi', 'Mini Bar', 'Smart TV', 'Balcony', 'Room Service', 'Air Conditioning'] },
+  { id: 'cat3', companyId: 'stayos', name: 'Deluxe Room', basePrice: 200, capacity: 2, amenities: ['Free Wi-Fi', 'Mini Bar', 'Ocean View', 'Smart TV', 'Balcony', 'Nespresso Machine', 'Bath Tub', 'Room Service'] },
 ];
 
 export const INITIAL_ROOMS: Room[] = [
@@ -249,11 +341,11 @@ export const INITIAL_GUESTS: Guest[] = [
 ];
 
 export const INITIAL_BOOKINGS: Booking[] = [
-  { id: 'b1', companyId: 'stayos', roomId: '2', guestId: 'g1', checkIn: '2024-05-20', checkOut: '2024-05-25', totalPrice: 400, status: 'checked-in', guestsCount: 1, source: 'Direct' },
-  { id: 'b2', companyId: 'stayos', roomId: '6', guestId: 'g2', checkIn: '2024-05-21', checkOut: '2024-05-28', totalPrice: 5950, status: 'checked-in', guestsCount: 2, source: 'Booking.com' },
-  { id: 'b3', companyId: 'stayos', roomId: '1', guestId: 'g3', checkIn: '2024-05-10', checkOut: '2024-05-15', totalPrice: 400, status: 'checked-out', guestsCount: 1, source: 'Expedia' },
-  { id: 'b4', companyId: 'stayos', roomId: '4', guestId: 'g4', checkIn: '2024-06-01', checkOut: '2024-06-05', totalPrice: 1000, status: 'confirmed', guestsCount: 2, source: 'Airbnb' },
-  { id: 'b5', companyId: 'stayos', roomId: '7', guestId: 'g1', checkIn: '2024-05-25', checkOut: '2024-05-30', totalPrice: 600, status: 'confirmed', guestsCount: 2, source: 'Direct' },
+  { id: 'b1', companyId: 'stayos', roomId: '2', guestId: 'g1', checkIn: '2024-05-20', checkOut: '2024-05-25', totalPrice: 400, status: 'checked-in' as const, guestsCount: 1, source: 'Direct' as const },
+  { id: 'b2', companyId: 'stayos', roomId: '6', guestId: 'g2', checkIn: '2024-05-21', checkOut: '2024-05-28', totalPrice: 5950, status: 'checked-in' as const, guestsCount: 2, source: 'Booking.com' as const },
+  { id: 'b3', companyId: 'stayos', roomId: '1', guestId: 'g3', checkIn: '2024-05-10', checkOut: '2024-05-15', totalPrice: 400, status: 'checked-out' as const, guestsCount: 1, source: 'Expedia' as const },
+  { id: 'b4', companyId: 'stayos', roomId: '4', guestId: 'g4', checkIn: '2024-06-01', checkOut: '2024-06-05', totalPrice: 1000, status: 'confirmed' as const, guestsCount: 2, source: 'Airbnb' as const },
+  { id: 'b5', companyId: 'stayos', roomId: '7', guestId: 'g1', checkIn: '2024-05-25', checkOut: '2024-05-30', totalPrice: 600, status: 'confirmed' as const, guestsCount: 2, source: 'Direct' as const },
 ];
 
 export const INITIAL_TASKS: Task[] = [
@@ -320,6 +412,88 @@ export const INITIAL_TEMPLATES: TaskTemplate[] = [
     type: TaskType.MAINTENANCE,
     priority: TaskPriority.LOW
   }
+];
+
+export const INITIAL_CONSENT_RECORDS: ConsentRecord[] = [
+  {
+    id: 'cr1',
+    guestId: 'g1',
+    type: 'marketing_email' as any,
+    granted: true,
+    timestamp: '2026-05-01T10:00:00Z',
+    source: 'check_in',
+    expiryDate: '2027-05-01T10:00:00Z',
+  },
+  {
+    id: 'cr2',
+    guestId: 'g1',
+    type: 'service_comms' as any,
+    granted: true,
+    timestamp: '2026-05-01T10:00:00Z',
+    source: 'check_in',
+  },
+  {
+    id: 'cr3',
+    guestId: 'g2',
+    type: 'marketing_email' as any,
+    granted: false,
+    timestamp: '2026-05-02T14:00:00Z',
+    source: 'online',
+  },
+  {
+    id: 'cr4',
+    guestId: 'g2',
+    type: 'data_processing' as any,
+    granted: true,
+    timestamp: '2026-05-02T14:00:00Z',
+    source: 'online',
+    expiryDate: '2027-05-02T14:00:00Z',
+  },
+  {
+    id: 'cr5',
+    guestId: 'g3',
+    type: 'marketing_email' as any,
+    granted: true,
+    timestamp: '2026-04-10T09:00:00Z',
+    source: 'check_in',
+  },
+  {
+    id: 'cr6',
+    guestId: 'g3',
+    type: 'service_comms' as any,
+    granted: true,
+    timestamp: '2026-04-10T09:00:00Z',
+    source: 'check_in',
+  },
+];
+
+export const INITIAL_PRIVACY_REQUESTS: PrivacyRequest[] = [
+  {
+    id: 'pr1',
+    guestId: 'g2',
+    guestName: 'Jane Smith',
+    type: 'access',
+    status: 'open',
+    requestedAt: '2026-05-10T14:00:00Z',
+    notes: 'Guest requests a copy of all personal data held.',
+  },
+  {
+    id: 'pr2',
+    guestId: 'g4',
+    guestName: 'Yuki Tanaka',
+    type: 'erasure',
+    status: 'in_progress',
+    requestedAt: '2026-05-12T09:00:00Z',
+    notes: 'Guest has checked out and requests full data erasure.',
+  },
+];
+
+export const INITIAL_RETENTION_POLICIES: DataRetentionPolicy[] = [
+  { id: 'rp1', dataType: 'guests', retentionDays: 730, autoPurge: true, description: 'Guest profiles retained 2 years after last stay' },
+  { id: 'rp2', dataType: 'bookings', retentionDays: 365, autoPurge: true, description: 'Booking records retained 1 year' },
+  { id: 'rp3', dataType: 'feedback', retentionDays: 730, autoPurge: false, description: 'Feedback retained 2 years for analytics' },
+  { id: 'rp4', dataType: 'consent_records', retentionDays: 1095, autoPurge: true, description: 'Consent records retained 3 years (regulatory)' },
+  { id: 'rp5', dataType: 'audit_logs', retentionDays: 1825, autoPurge: true, description: 'Audit logs retained 5 years (compliance)' },
 ];
 
 export const INITIAL_FEEDBACK: Feedback[] = [

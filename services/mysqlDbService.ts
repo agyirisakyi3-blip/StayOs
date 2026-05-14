@@ -10,7 +10,8 @@ import { v4 as uuidv4 } from 'uuid';
 type TableName =
     | 'companies' | 'rooms' | 'bookings' | 'guests' | 'categories'
     | 'tasks' | 'templates' | 'staff' | 'feedback' | 'emails'
-    | 'notifications' | 'conversations' | 'menu' | 'payments';
+    | 'notifications' | 'conversations' | 'menu' | 'payments'
+    | 'staff_conversations' | 'audit_logs' | 'security_logs';
 
 const TABLE_MAP: Record<TableName, string> = {
     companies: 'companies',
@@ -26,14 +27,19 @@ const TABLE_MAP: Record<TableName, string> = {
     notifications: 'notifications',
     conversations: 'conversations',
     menu: 'menu_items',
-    payments: 'payments'
+    payments: 'payments',
+    staff_conversations: 'staff_conversations',
+    audit_logs: 'audit_logs',
+    security_logs: 'security_logs'
 };
 
 // MySQL database service
 class DatabaseService {
     private isCompanyScoped(table: TableName): boolean {
         const companyScopedTables: TableName[] = [
-            'rooms', 'bookings', 'guests', 'tasks', 'staff', 'feedback', 'emails', 'notifications', 'conversations', 'menu'
+            'rooms', 'bookings', 'guests', 'categories', 'tasks',
+            'staff', 'feedback', 'emails', 'notifications', 'conversations',
+            'menu', 'payments', 'staff_conversations', 'audit_logs', 'security_logs'
         ];
         return companyScopedTables.includes(table);
     }
@@ -120,7 +126,7 @@ class DatabaseService {
         return this.getById<T>(table, sanitized.id, companyId) as Promise<T>;
     }
 
-    async update<T>(table: TableName, id: string, updates: any): Promise<T | undefined> {
+    async update<T>(table: TableName, id: string, updates: any, companyId?: string): Promise<T | undefined> {
         // Validate and sanitize ID
         let sanitizedId: string;
         try {
@@ -141,15 +147,19 @@ class DatabaseService {
         }
 
         const mysqlTable = TABLE_MAP[table];
-        const setClause = Object.keys(dbData).map(col => `${col} = ?`).join(', ');
+        let sql = `UPDATE ${mysqlTable} SET ${Object.keys(dbData).map(col => `${col} = ?`).join(', ')} WHERE id = ?`;
         const values = [...Object.values(dbData), sanitizedId];
 
-        const sql = `UPDATE ${mysqlTable} SET ${setClause} WHERE id = ?`;
+        // Add company filter if needed
+        if (companyId && this.isCompanyScoped(table)) {
+            sql += ' AND company_id = ?';
+            values.push(companyId);
+        }
 
         await query(sql, values);
 
         // Return the updated item
-        return this.getById<T>(table, sanitizedId);
+        return this.getById<T>(table, sanitizedId, companyId);
     }
 
     async delete(table: TableName, id: string): Promise<boolean> {
@@ -245,14 +255,10 @@ class DatabaseService {
             FROM bookings 
             WHERE room_id = ? 
             AND status IN ('confirmed', 'checked-in', 'queued')
-            AND (
-                (check_in < ? AND check_out > ?) OR
-                (check_in < ? AND check_out > ?) OR
-                (check_in >= ? AND check_out <= ?)
-            )
+            AND check_in < ? AND check_out > ?
         `;
 
-        const params: any[] = [roomId, checkOut, checkIn, checkOut, checkIn, checkIn, checkOut];
+        const params: any[] = [roomId, checkOut, checkIn];
 
         if (excludeBookingId) {
             sql += ' AND id != ?';

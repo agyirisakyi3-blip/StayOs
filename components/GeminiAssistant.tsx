@@ -11,7 +11,7 @@ interface GeminiAssistantProps {
 const GeminiAssistant: React.FC<GeminiAssistantProps> = ({ context }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<{ role: 'user' | 'bot'; text: string }[]>([
-    { role: 'bot', text: 'Hello! I am your AI Operations Assistant. How can I help you manage LuxeStay today?' }
+    { role: 'bot', text: 'Hello! I am your AI Operations Assistant. How can I help you manage StayOS today?' }
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -39,8 +39,9 @@ const GeminiAssistant: React.FC<GeminiAssistantProps> = ({ context }) => {
   return (
     <>
       {/* Trigger Button */}
-      <button 
+      <button
         onClick={() => setIsOpen(true)}
+        aria-label="Open AI Assistant"
         className="fixed bottom-8 right-8 w-14 h-14 bg-indigo-600 text-white rounded-full shadow-2xl flex items-center justify-center hover:bg-indigo-700 transition-all z-40 group"
       >
         <Sparkles size={24} className="group-hover:scale-110 transition-transform" />
@@ -64,17 +65,16 @@ const GeminiAssistant: React.FC<GeminiAssistantProps> = ({ context }) => {
             </button>
           </div>
 
-          <div 
+          <div
             ref={scrollRef}
             className="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50"
           >
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[80%] p-3 rounded-2xl text-sm ${
-                  m.role === 'user' 
-                    ? 'bg-indigo-600 text-white rounded-tr-none' 
+                <div className={`max-w-[80%] p-3 rounded-2xl text-sm ${m.role === 'user'
+                    ? 'bg-indigo-600 text-white rounded-tr-none'
                     : 'bg-white border border-slate-200 text-slate-800 rounded-tl-none shadow-sm'
-                }`}>
+                  }`}>
                   {m.text}
                 </div>
               </div>
@@ -92,17 +92,18 @@ const GeminiAssistant: React.FC<GeminiAssistantProps> = ({ context }) => {
 
           <div className="p-4 border-t border-slate-100 bg-white">
             <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
-              <input 
-                type="text" 
+              <input
+                type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
                 placeholder="Ask about rooms, occupancy..."
                 className="flex-1 bg-transparent border-none focus:outline-none px-3 py-2 text-sm text-slate-700"
               />
-              <button 
+              <button
                 onClick={handleSend}
                 disabled={isLoading}
+                aria-label="Send message"
                 className="bg-indigo-600 text-white p-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
               >
                 <Send size={18} />

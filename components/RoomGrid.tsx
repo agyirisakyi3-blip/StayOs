@@ -174,6 +174,17 @@ const RoomGrid: React.FC<RoomGridProps> = ({ rooms, categories, bookings, onStat
             const { color, icon: Icon, label } = getStatusDetails(statusForRange);
             const isRangeActive = !!(dates.checkIn && dates.checkOut);
 
+            const statusDotColor = (() => {
+              switch (statusForRange) {
+                case RoomStatus.AVAILABLE: return 'bg-emerald-500';
+                case RoomStatus.OCCUPIED: return 'bg-blue-500';
+                case RoomStatus.CLEANING: return 'bg-amber-500';
+                case RoomStatus.MAINTENANCE: return 'bg-rose-500';
+                case 'BOOKED_FOR_RANGE': return 'bg-indigo-500';
+                default: return 'bg-slate-500';
+              }
+            })();
+
             return (
               <div
                 key={room.id}
@@ -208,7 +219,7 @@ const RoomGrid: React.FC<RoomGridProps> = ({ rooms, categories, bookings, onStat
                   <div className="flex items-center justify-between">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2">
-                        <div className={`w-2 h-2 rounded-full ${color.split(' ')[0].replace('-50', '-500')} animate-pulse`} />
+                        <div className={`w-2 h-2 rounded-full ${statusDotColor} animate-pulse`} />
                         <span className={`text-[10px] font-black uppercase tracking-widest ${color.split(' ')[2]}`}>{label}</span>
                       </div>
                       {isRangeActive && (

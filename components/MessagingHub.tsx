@@ -1,15 +1,15 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  MessageSquare, 
-  Search, 
-  User, 
-  Bot, 
-  Send, 
-  Languages, 
-  Sparkles, 
-  Loader2, 
-  CheckCheck, 
+import {
+  MessageSquare,
+  Search,
+  User,
+  Bot,
+  Send,
+  Languages,
+  Sparkles,
+  Loader2,
+  CheckCheck,
   ChevronRight,
   UserCircle,
   MoreVertical,
@@ -25,9 +25,9 @@ interface MessagingHubProps {
   currentLanguage?: string;
 }
 
-const MessagingHub: React.FC<MessagingHubProps> = ({ 
-  conversations, 
-  onSendMessage, 
+const MessagingHub: React.FC<MessagingHubProps> = ({
+  conversations,
+  onSendMessage,
   onMarkAsRead,
   currentLanguage = 'en'
 }) => {
@@ -41,8 +41,8 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const filteredConversations = conversations.filter(c => {
-    const matchesSearch = c.guestName.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                         c.roomNumber.includes(searchQuery);
+    const matchesSearch = c.guestName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.roomNumber.includes(searchQuery);
     const matchesFilter = filter === 'all' || (filter === 'unread' && c.unreadCount > 0);
     return matchesSearch && matchesFilter;
   });
@@ -76,11 +76,11 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
 
   const handleTranslate = async (msgId: string, text: string) => {
     if (translations[msgId]) {
-        // Toggle off if already translated
-        const newTranslations = { ...translations };
-        delete newTranslations[msgId];
-        setTranslations(newTranslations);
-        return;
+      // Toggle off if already translated
+      const newTranslations = { ...translations };
+      delete newTranslations[msgId];
+      setTranslations(newTranslations);
+      return;
     }
 
     const translated = await translateText(text, currentLanguage);
@@ -96,35 +96,33 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
           <div className="space-y-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input 
-                type="text" 
-                placeholder="Search conversations..." 
+              <input
+                type="text"
+                placeholder="Search conversations..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               />
             </div>
             <div className="flex gap-2">
-              <button 
+              <button
                 onClick={() => setFilter('all')}
-                className={`flex-1 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-colors ${
-                  filter === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                }`}
+                className={`flex-1 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-colors ${filter === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                  }`}
               >
                 All
               </button>
-              <button 
+              <button
                 onClick={() => setFilter('unread')}
-                className={`flex-1 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-colors ${
-                  filter === 'unread' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                }`}
+                className={`flex-1 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-colors ${filter === 'unread' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                  }`}
               >
                 Unread
               </button>
             </div>
           </div>
         </div>
-        
+
         <div className="flex-1 overflow-y-auto">
           {filteredConversations.length === 0 ? (
             <div className="p-8 text-center text-slate-400">
@@ -132,31 +130,30 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
             </div>
           ) : (
             filteredConversations.map(conv => (
-            <button
-              key={conv.id}
-              onClick={() => setSelectedId(conv.id)}
-              className={`w-full p-4 flex items-start gap-3 transition-all hover:bg-white border-b border-slate-100/50 ${
-                selectedId === conv.id ? 'bg-white shadow-sm' : ''
-              }`}
-            >
-              <div className="relative">
-                <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center font-black">
-                  {conv.guestName.charAt(0)}
-                </div>
-                {conv.unreadCount > 0 && (
-                  <div className="absolute -top-1 -right-1 w-5 h-5 bg-rose-500 text-white text-[10px] font-black flex items-center justify-center rounded-full border-2 border-slate-50">
-                    {conv.unreadCount}
+              <button
+                key={conv.id}
+                onClick={() => setSelectedId(conv.id)}
+                className={`w-full p-4 flex items-start gap-3 transition-all hover:bg-white border-b border-slate-100/50 ${selectedId === conv.id ? 'bg-white shadow-sm' : ''
+                  }`}
+              >
+                <div className="relative">
+                  <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center font-black">
+                    {conv.guestName.charAt(0)}
                   </div>
-                )}
-              </div>
-              <div className="flex-1 text-left">
-                <div className="flex items-center justify-between mb-0.5">
-                  <span className="text-sm font-bold text-slate-800">{conv.guestName}</span>
-                  <span className="text-[10px] text-slate-400 font-medium">Room {conv.roomNumber}</span>
+                  {conv.unreadCount > 0 && (
+                    <div className="absolute -top-1 -right-1 w-5 h-5 bg-rose-500 text-white text-[10px] font-black flex items-center justify-center rounded-full border-2 border-slate-50">
+                      {conv.unreadCount}
+                    </div>
+                  )}
                 </div>
-                <p className="text-xs text-slate-500 line-clamp-1">{conv.lastMessage}</p>
-              </div>
-            </button>
+                <div className="flex-1 text-left">
+                  <div className="flex items-center justify-between mb-0.5">
+                    <span className="text-sm font-bold text-slate-800">{conv.guestName}</span>
+                    <span className="text-[10px] text-slate-400 font-medium">Room {conv.roomNumber}</span>
+                  </div>
+                  <p className="text-xs text-slate-500 line-clamp-1">{conv.lastMessage}</p>
+                </div>
+              </button>
             ))
           )}
         </div>
@@ -179,7 +176,10 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
                   </div>
                 </div>
               </div>
-              <button className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-50">
+              <button
+                aria-label="More options"
+                className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-50"
+              >
                 <MoreVertical size={20} />
               </button>
             </div>
@@ -188,11 +188,10 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
               {selectedConversation.messages.map(msg => (
                 <div key={msg.id} className={`flex ${msg.sender === 'guest' ? 'justify-start' : 'justify-end'} group`}>
                   <div className={`max-w-[70%] flex flex-col ${msg.sender === 'guest' ? 'items-start' : 'items-end'}`}>
-                    <div className={`p-4 rounded-[24px] text-sm leading-relaxed shadow-sm relative ${
-                      msg.sender === 'guest' 
-                        ? 'bg-white text-slate-700 border border-slate-100 rounded-tl-none' 
+                    <div className={`p-4 rounded-[24px] text-sm leading-relaxed shadow-sm relative ${msg.sender === 'guest'
+                        ? 'bg-white text-slate-700 border border-slate-100 rounded-tl-none'
                         : 'bg-indigo-600 text-white rounded-tr-none'
-                    }`}>
+                      }`}>
                       {msg.text}
                       {translations[msg.id] && (
                         <div className="mt-2 pt-2 border-t border-slate-100/50 text-indigo-500 text-xs font-medium">
@@ -200,11 +199,10 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
                         </div>
                       )}
                       {msg.sender === 'guest' && (
-                        <button 
+                        <button
                           onClick={() => handleTranslate(msg.id, msg.text)}
-                          className={`absolute -right-10 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all ${
-                            translations[msg.id] ? 'text-indigo-600 bg-indigo-50' : 'text-slate-300 hover:text-indigo-500 opacity-0 group-hover:opacity-100'
-                          }`}
+                          className={`absolute -right-10 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all ${translations[msg.id] ? 'text-indigo-600 bg-indigo-50' : 'text-slate-300 hover:text-indigo-500 opacity-0 group-hover:opacity-100'
+                            }`}
                           title="Translate message"
                         >
                           <Languages size={14} />
@@ -212,8 +210,8 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
                       )}
                     </div>
                     <div className="flex items-center gap-2 mt-2">
-                       <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                       {msg.sender === 'staff' && <CheckCheck size={12} className="text-indigo-400" />}
+                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      {msg.sender === 'staff' && <CheckCheck size={12} className="text-indigo-400" />}
                     </div>
                   </div>
                 </div>
@@ -234,8 +232,8 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
                     </div>
                   ) : (
                     aiSuggestions.map((s, i) => (
-                      <button 
-                        key={i} 
+                      <button
+                        key={i}
                         onClick={() => setInputText(s)}
                         className="px-4 py-2 bg-indigo-50 border border-indigo-100 text-indigo-700 rounded-full text-xs font-bold hover:bg-indigo-600 hover:text-white transition-all whitespace-nowrap"
                       >
@@ -248,17 +246,18 @@ const MessagingHub: React.FC<MessagingHubProps> = ({
 
               {/* Input Area */}
               <div className="flex items-center gap-3 bg-slate-50 p-2 rounded-[24px] border border-slate-100">
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   value={inputText}
                   onChange={e => setInputText(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSend()}
                   placeholder="Type your message to the guest..."
                   className="flex-1 bg-transparent border-none focus:outline-none px-4 py-2 text-sm font-medium text-slate-700"
                 />
-                <button 
+                <button
                   onClick={handleSend}
                   disabled={!inputText.trim()}
+                  aria-label="Send message"
                   className="w-12 h-12 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700 disabled:opacity-50 transition-all flex items-center justify-center shadow-lg shadow-indigo-900/10"
                 >
                   <Send size={20} />

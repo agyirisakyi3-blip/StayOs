@@ -2,89 +2,101 @@
  * Security utilities for input sanitization and injection protection
  */
 
-/**
- * Sanitizes an ID string to prevent injection attacks
- * @param id - The ID to sanitize
- * @returns The sanitized ID
- * @throws Error if ID is invalid
- */
+const DANGEROUS_PATTERN = /[<>'"&]/g;
+const SQL_INJECTION_PATTERNS = [
+  /(\bSELECT\b.*\bFROM\b)/i,
+  /(\bDROP\b.*\bTABLE\b)/i,
+  /(\bDELETE\b.*\bFROM\b)/i,
+  /(\bINSERT\b.*\bINTO\b)/i,
+  /(\bUPDATE\b.*\bSET\b)/i,
+  /(\bUNION\b.*\bSELECT\b)/i,
+  /(\bALTER\b.*\bTABLE\b)/i,
+  /(\bCREATE\b.*\bTABLE\b)/i,
+  /(\bEXEC\b|\bEXECUTE\b)/i,
+  /(\bxp_cmdshell\b)/i,
+  /--/,
+  /\/\*/,
+];
+
 export function sanitizeId(id: string): string {
   if (typeof id !== 'string') {
     throw new Error('ID must be a string');
   }
 
-  // Remove any potentially dangerous characters
-  const sanitized = id.replace(/[<>'"&]/g, '');
+  const sanitized = id.replace(DANGEROUS_PATTERN, '').trim();
 
   if (sanitized.length === 0) {
     throw new Error('ID cannot be empty after sanitization');
   }
 
+  if (sanitized.length > 128) {
+    throw new Error('ID exceeds maximum length');
+  }
+
   return sanitized;
 }
 
-/**
- * Sanitizes an object by removing potentially dangerous properties
- * @param obj - The object to sanitize
- * @returns The sanitized object
- */
-export function sanitizeObject<T extends Record<string, any>>(obj: T): T {
-  const sanitized = { ...obj };
-
-  // Remove any properties that start with $ or contain dots (MongoDB operators)
-  Object.keys(sanitized).forEach(key => {
-    if (key.startsWith('$') || key.includes('.')) {
-      delete sanitized[key];
+function deepSanitizeObject(obj: any): any {
+  if (obj === null || obj === undefined) return obj;
+  if (typeof obj === 'string') return obj.replace(DANGEROUS_PATTERN, '').substring(0, 10000);
+  if (Array.isArray(obj)) return obj.map(deepSanitizeObject);
+  if (typeof obj === 'object') {
+    const sanitized: Record<string, any> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      const cleanKey = key.replace(DANGEROUS_PATTERN, '').replace(/^\$/, '').replace(/\./g, '_');
+      if (cleanKey) {
+        sanitized[cleanKey] = deepSanitizeObject(value);
+      }
     }
-  });
-
-  return sanitized;
+    return sanitized;
+  }
+  return obj;
 }
 
-/**
- * Checks if input contains NoSQL injection patterns
- * @param input - The input to check
- * @returns True if injection detected, false otherwise
- */
+export function sanitizeObject<T extends Record<string, any>>(obj: T): T {
+  return deepSanitizeObject(obj) as T;
+}
+
 export function isNoSQLInjection(input: string): boolean {
   if (typeof input !== 'string') {
     return false;
   }
 
-  // Common NoSQL injection patterns
   const patterns = [
-    /\$\w+\s*:/,  // MongoDB operators like $gt:
-    /\{\s*\$/,     // Objects starting with $
-    /\}\s*\$/,     // Objects ending with $
+    /\$\w+\s*:/,
+    /\{\s*\$/,
+    /\}\s*\$/,
+    /\$where/i,
+    /\$regex/i,
+    /\$ne/i,
+    /\$gt/i,
+    /\$lt/i,
+    /\$exists/i,
   ];
 
   return patterns.some(pattern => pattern.test(input));
 }
 
-/**
- * Sanitizes a search query to prevent injection attacks
- * @param query - The search query to sanitize
- * @returns The sanitized query
- */
+export function isSQLInjection(input: string): boolean {
+  if (typeof input !== 'string') {
+    return false;
+  }
+  // Also check for common NoSQL patterns via existing isNoSQLInjection
+  return SQL_INJECTION_PATTERNS.some(pattern => pattern.test(input)) || isNoSQLInjection(input);
+}
+
 export function sanitizeSearchQuery(query: string): string {
   if (typeof query !== 'string') {
     return '';
   }
 
-  // Remove potentially dangerous characters and limit length
-  return query.replace(/[<>'"&]/g, '').substring(0, 100);
+  return query.replace(DANGEROUS_PATTERN, '').replace(/[;\\]/g, '').substring(0, 100);
 }
 
-/**
- * Validates if a string represents a valid number
- * @param value - The value to validate
- * @returns True if valid number, false otherwise
- */
 export function validateNumber(value: string): boolean;
 export function validateNumber(value: number | string, options: { min?: number, max?: number }): number;
 export function validateNumber(value: number | string, options?: { min?: number, max?: number }): boolean | number {
   const num = Number(value);
-  // Check if it's a valid number. For strings, ensure it's not empty string which Number() converts to 0.
   const isValid = !isNaN(num) && (typeof value === 'number' || value.trim() !== '');
 
   if (!options) {
@@ -105,26 +117,30 @@ export function validateNumber(value: number | string, options?: { min?: number,
   return num;
 }
 
-/**
- * Sanitizes a URL to prevent injection attacks
- * @param url - The URL to sanitize
- * @returns The sanitized URL
- */
 export function sanitizeUrl(url: string): string {
   if (typeof url !== 'string') {
     return '';
   }
 
-  // Basic URL sanitization: remove dangerous characters
-  return url.replace(/[<>'"&]/g, '');
+  let sanitized = url.trim();
+
+  // Block dangerous protocol schemes
+  const dangerousProtocols = /^(javascript|data|vbscript|file|blob):/i;
+  if (dangerousProtocols.test(sanitized)) {
+    return '';
+  }
+
+  // Remove dangerous characters
+  sanitized = sanitized.replace(DANGEROUS_PATTERN, '');
+
+  // Limit URL length
+  if (sanitized.length > 2048) {
+    sanitized = sanitized.substring(0, 2048);
+  }
+
+  return sanitized;
 }
 
-/**
- * Sanitizes a string input to prevent injection attacks
- * @param input - The string to sanitize
- * @param options - Sanitization options
- * @returns The sanitized string
- */
 export function sanitizeString(input: string, options?: { allowHTML?: boolean; maxLength?: number }): string {
   if (typeof input !== 'string') {
     return '';
@@ -133,9 +149,13 @@ export function sanitizeString(input: string, options?: { allowHTML?: boolean; m
   let sanitized = input;
 
   if (!options?.allowHTML) {
-    // Remove potentially dangerous characters
-    sanitized = sanitized.replace(/[<>'"&]/g, '');
+    sanitized = sanitized.replace(DANGEROUS_PATTERN, '');
   }
+
+  // Always strip script tags regardless of allowHTML
+  sanitized = sanitized.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+  sanitized = sanitized.replace(/on\w+\s*=\s*"[^"]*"/gi, '');
+  sanitized = sanitized.replace(/on\w+\s*=\s*'[^']*'/gi, '');
 
   if (options?.maxLength) {
     sanitized = sanitized.substring(0, options.maxLength);
@@ -144,12 +164,30 @@ export function sanitizeString(input: string, options?: { allowHTML?: boolean; m
   return sanitized;
 }
 
-/**
- * Validates an email address format
- * @param email - The email to validate
- * @returns True if valid email, false otherwise
- */
+export function encodeHTMLEntities(input: string): string {
+  if (typeof input !== 'string') return '';
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+}
+
 export function validateEmail(email: string): boolean {
+  if (typeof email !== 'string' || email.length > 254) return false;
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
+  return emailRegex.test(email.trim());
+}
+
+export function validateFilePath(path: string): boolean {
+  if (typeof path !== 'string') return false;
+  // Prevent directory traversal
+  if (path.includes('..') || path.includes('~')) return false;
+  // Only allow safe characters
+  return /^[\w\-./]+$/.test(path);
+}
+
+export function isRateLimited(lastAttempt: number, minInterval: number): boolean {
+  return Date.now() - lastAttempt < minInterval;
 }

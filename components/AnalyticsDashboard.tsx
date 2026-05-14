@@ -221,13 +221,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ rooms, bookings
                     <span className="text-[10px] font-black text-emerald-600">{s.rate}%</span>
                   </div>
                   <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                    {/* eslint-disable-next-line react/forbid-dom-props */}
-                    <div
-                      className="h-full bg-emerald-500 rounded-full progress-bar-fill"
-                      ref={(el) => {
-                        if (el) el.style.setProperty('--progress-width', `${s.rate}%`);
-                      }}
-                    />
+                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${s.rate}%` }} />
                   </div>
                 </div>
               </div>
@@ -311,13 +305,7 @@ const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({ rooms, bookings
                   <span className="text-xs font-black text-indigo-600">{cat.rate.toFixed(1)}%</span>
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                  {/* eslint-disable-next-line react/forbid-dom-props */}
-                  <div
-                    className="h-full bg-indigo-500 rounded-full transition-all duration-1000 progress-bar-fill"
-                    ref={(el) => {
-                      if (el) el.style.setProperty('--progress-width', `${cat.rate}%`);
-                    }}
-                  />
+                  <div className="h-full bg-indigo-500 rounded-full transition-all duration-1000" style={{ width: `${cat.rate}%` }} />
                 </div>
                 <div className="flex justify-between text-[10px] text-slate-400 font-medium">
                   <span>{cat.occupied} occupied</span>

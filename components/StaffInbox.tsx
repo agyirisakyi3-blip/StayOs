@@ -88,7 +88,7 @@ const StaffInbox: React.FC<StaffInboxProps> = ({ emails }) => {
               <div className="flex items-center gap-6 py-4 px-6 bg-slate-50 rounded-2xl border border-slate-100">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
                   <Clock size={14} className="text-indigo-500" />
-                  Sent via LuxeStay Automation
+                  Sent via StayOS Automation
                 </div>
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
                   <AlertCircle size={14} className="text-amber-500" />

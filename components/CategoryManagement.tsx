@@ -229,12 +229,14 @@ const CategoryManagement: React.FC<CategoryManagementProps> = ({ categories, onU
                 <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={() => openEditModal(category)}
+                    aria-label="Edit category"
                     className="p-2 bg-slate-100 text-slate-600 rounded-xl hover:bg-purple-50 hover:text-purple-600 transition-colors"
                   >
                     <Edit size={16} />
                   </button>
                   <button
                     onClick={() => handleDelete(category.id)}
+                    aria-label="Delete category"
                     className="p-2 bg-slate-100 text-slate-600 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors"
                   >
                     <Trash2 size={16} />
@@ -243,7 +245,7 @@ const CategoryManagement: React.FC<CategoryManagementProps> = ({ categories, onU
               </div>
 
               <h3 className="text-xl font-black text-slate-900 mb-2">{category.name}</h3>
-              
+
               <div className="flex items-center gap-4 mb-4">
                 <div className="flex items-center gap-1 text-slate-500 text-sm font-medium">
                   <DollarSign size={16} />
@@ -296,6 +298,7 @@ const CategoryManagement: React.FC<CategoryManagementProps> = ({ categories, onU
                 </h3>
                 <button
                   onClick={() => setIsModalOpen(false)}
+                  aria-label="Close modal"
                   className="p-2 hover:bg-slate-100 rounded-xl transition-colors"
                 >
                   <X size={20} />
@@ -317,24 +320,28 @@ const CategoryManagement: React.FC<CategoryManagementProps> = ({ categories, onU
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="text-sm font-bold text-slate-700 mb-2 block">Base Price ($)</label>
+                    <label htmlFor="base-price" className="text-sm font-bold text-slate-700 mb-2 block">Base Price ($)</label>
                     <input
+                      id="base-price"
                       type="number"
                       required
                       min="0"
                       step="1"
+                      aria-label="Base price in dollars"
                       value={formData.basePrice}
                       onChange={(e) => setFormData({ ...formData, basePrice: parseFloat(e.target.value) || 0 })}
                       className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 font-medium"
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-bold text-slate-700 mb-2 block">Capacity</label>
+                    <label htmlFor="capacity" className="text-sm font-bold text-slate-700 mb-2 block">Capacity</label>
                     <input
+                      id="capacity"
                       type="number"
                       required
                       min="1"
                       max="20"
+                      aria-label="Room capacity"
                       value={formData.capacity}
                       onChange={(e) => setFormData({ ...formData, capacity: parseInt(e.target.value) || 1 })}
                       className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 font-medium"
@@ -354,10 +361,12 @@ const CategoryManagement: React.FC<CategoryManagementProps> = ({ categories, onU
                 </div>
 
                 <div>
-                  <label className="text-sm font-bold text-slate-700 mb-2 block">Main Image (Upload)</label>
+                  <label htmlFor="main-image" className="text-sm font-bold text-slate-700 mb-2 block">Main Image (Upload)</label>
                   <input
+                    id="main-image"
                     type="file"
                     accept="image/*"
+                    aria-label="Upload main image"
                     onChange={(e) => {
                       const file = e.target.files?.[0] || null;
                       setMainImageFile(file);
@@ -377,11 +386,13 @@ const CategoryManagement: React.FC<CategoryManagementProps> = ({ categories, onU
                 </div>
 
                 <div>
-                  <label className="text-sm font-bold text-slate-700 mb-2 block">Gallery (Upload Multiple)</label>
+                  <label htmlFor="gallery-upload" className="text-sm font-bold text-slate-700 mb-2 block">Gallery (Upload Multiple)</label>
                   <input
+                    id="gallery-upload"
                     type="file"
                     accept="image/*"
                     multiple
+                    aria-label="Upload gallery images"
                     onChange={(e) => {
                       const files = Array.from(e.target.files || []);
                       setGalleryFiles(files);

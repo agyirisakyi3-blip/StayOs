@@ -1,7 +1,7 @@
 
 import React, { useMemo, useState } from 'react';
-import { 
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart, Bar, Legend, Cell, ComposedChart, Line
 } from 'recharts';
 import { Room, Booking, RoomCategory, RoomStatus } from '../types';
@@ -18,7 +18,7 @@ interface RevenueManagementProps {
 const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, categories }) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [aiStrategy, setAiStrategy] = useState<string | null>(null);
-  
+
   // State for manual overrides
   // Map of categoryId -> manual price
   const [manualOverrides, setManualOverrides] = useState<Record<string, number>>({});
@@ -40,7 +40,7 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
 
   const categoryOccupancy = useMemo(() => {
     const occMap: Record<string, { occupied: number; total: number; rate: number }> = {};
-    
+
     categories.forEach(cat => {
       const catRooms = rooms.filter(r => r.categoryId === cat.id);
       const occupied = catRooms.filter(r => r.status === RoomStatus.OCCUPIED).length;
@@ -50,7 +50,7 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
         rate: catRooms.length > 0 ? (occupied / catRooms.length) * 100 : 0
       };
     });
-    
+
     return occMap;
   }, [rooms, categories]);
 
@@ -140,27 +140,27 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
               <p className="text-xs text-slate-400 font-medium">AI predicted income vs actual performance</p>
             </div>
             <div className="flex gap-4">
-               <div className="flex items-center gap-2">
-                 <div className="w-3 h-3 rounded-full bg-indigo-500" />
-                 <span className="text-[10px] font-black uppercase text-slate-400">Actual</span>
-               </div>
-               <div className="flex items-center gap-2">
-                 <div className="w-3 h-3 rounded-full bg-indigo-200" />
-                 <span className="text-[10px] font-black uppercase text-slate-400">Forecast</span>
-               </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-indigo-500" />
+                <span className="text-[10px] font-black uppercase text-slate-400">Actual</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-indigo-200" />
+                <span className="text-[10px] font-black uppercase text-slate-400">Forecast</span>
+              </div>
             </div>
           </div>
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={forecastData}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 700}} />
-                <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 700}} />
-                <Tooltip 
-                  contentStyle={{borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)'}} 
+                <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 700 }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 700 }} />
+                <Tooltip
+                  contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
                 />
                 <Bar dataKey="actual" fill="#6366f1" radius={[8, 8, 0, 0]} barSize={40} />
-                <Line type="monotone" dataKey="forecast" stroke="#94a3b8" strokeWidth={3} strokeDasharray="8 8" dot={{fill: '#fff', stroke: '#94a3b8', strokeWidth: 2, r: 4}} />
+                <Line type="monotone" dataKey="forecast" stroke="#94a3b8" strokeWidth={3} strokeDasharray="8 8" dot={{ fill: '#fff', stroke: '#94a3b8', strokeWidth: 2, r: 4 }} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -176,9 +176,9 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
           <p className="text-indigo-100 text-xs font-medium leading-relaxed mb-6">
             Gemini analyses market trends and booking patterns to optimize your RevPAR.
           </p>
-          
+
           <div className="space-y-6">
-            <button 
+            <button
               onClick={handleGenerateStrategy}
               disabled={isGenerating}
               className="w-full py-4 bg-white text-indigo-600 rounded-2xl font-black text-sm hover:bg-indigo-50 transition-all flex items-center justify-center gap-3 active:scale-95 disabled:opacity-50"
@@ -209,14 +209,14 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
             Dynamic Rate Management
           </h3>
           <div className="flex items-center gap-2 bg-slate-50 border border-slate-100 px-3 py-1.5 rounded-xl">
-             <CalendarDays size={14} className="text-indigo-500" />
-             <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">
-               Today: {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][today]} 
-               {isWeekend ? ' (Weekend Mode)' : ' (Weekday Mode)'}
-             </span>
+            <CalendarDays size={14} className="text-indigo-500" />
+            <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">
+              Today: {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][today]}
+              {isWeekend ? ' (Weekend Mode)' : ' (Weekday Mode)'}
+            </span>
           </div>
         </div>
-        
+
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
@@ -233,11 +233,11 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
               {categories.map((cat, idx) => {
                 const occ = categoryOccupancy[cat.id] || { rate: 0 };
                 const isVilla = cat.name === 'Presidential Villa';
-                
+
                 let optimized = cat.basePrice;
                 let priceLabel = 'Market Rate';
                 let isIncrease = false;
-                
+
                 // Implement Presidential Villa specific logic
                 if (isVilla) {
                   if (isWeekend) {
@@ -273,9 +273,8 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
                     <td className="py-5 text-center font-black text-slate-600">${cat.basePrice}</td>
                     <td className="py-5 text-center">
                       <div className="flex flex-col items-center gap-1">
-                        <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${
-                          occ.rate > 60 ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600'
-                        }`}>
+                        <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${occ.rate > 60 ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600'
+                          }`}>
                           {occ.rate > 60 ? 'High Demand' : 'Normal'}
                         </span>
                         <span className="text-[9px] font-bold text-slate-400 italic">{priceLabel}</span>
@@ -283,22 +282,23 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
                     </td>
                     <td className="py-5 text-center">
                       <div className="flex items-center justify-center gap-2">
-                         <span className={`text-sm font-black ${isIncrease ? 'text-rose-600' : 'text-emerald-600'}`}>
-                           ${optimized.toFixed(0)}
-                         </span>
-                         {isIncrease ? (
-                           <TrendingUp size={12} className="text-rose-500" />
-                         ) : (
-                           <TrendingUp size={12} className="text-emerald-500 rotate-180" />
-                         )}
+                        <span className={`text-sm font-black ${isIncrease ? 'text-rose-600' : 'text-emerald-600'}`}>
+                          ${optimized.toFixed(0)}
+                        </span>
+                        {isIncrease ? (
+                          <TrendingUp size={12} className="text-rose-500" />
+                        ) : (
+                          <TrendingUp size={12} className="text-emerald-500 rotate-180" />
+                        )}
                       </div>
                     </td>
                     <td className="py-5 text-center">
                       {isEditing ? (
                         <div className="flex items-center justify-center gap-2">
                           <span className="text-sm font-black text-slate-400">$</span>
-                          <input 
+                          <input
                             type="number"
+                            aria-label="Manual price override"
                             className="w-20 px-2 py-1 bg-white border border-indigo-200 rounded-lg text-sm font-black text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                             value={tempPrice}
                             autoFocus
@@ -327,50 +327,51 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
                       )}
                     </td>
                     <td className="py-5 text-right">
-                       <div className="flex items-center justify-end gap-2">
-                          {isEditing ? (
-                            <>
-                              <button 
-                                onClick={() => setEditingCategoryId(null)}
-                                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
+                      <div className="flex items-center justify-end gap-2">
+                        {isEditing ? (
+                          <>
+                            <button
+                              onClick={() => setEditingCategoryId(null)}
+                              aria-label="Cancel editing"
+                              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
+                            >
+                              <X size={16} />
+                            </button>
+                            <button
+                              onClick={() => saveOverride(cat.id)}
+                              aria-label="Save price override"
+                              className="p-2 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-900/10"
+                            >
+                              <Check size={16} />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            {isOverridden && (
+                              <button
+                                onClick={() => resetOverride(cat.id)}
+                                className="p-2 text-amber-600 hover:bg-amber-50 rounded-xl transition-all"
+                                title="Revert to AI recommendation"
                               >
-                                <X size={16} />
+                                <RotateCcw size={16} />
                               </button>
-                              <button 
-                                onClick={() => saveOverride(cat.id)}
-                                className="p-2 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-900/10"
-                              >
-                                <Check size={16} />
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              {isOverridden && (
-                                <button 
-                                  onClick={() => resetOverride(cat.id)}
-                                  className="p-2 text-amber-600 hover:bg-amber-50 rounded-xl transition-all"
-                                  title="Revert to AI recommendation"
-                                >
-                                  <RotateCcw size={16} />
-                                </button>
-                              )}
-                              <button 
-                                onClick={() => startEditing(cat.id, finalRate)}
-                                className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all"
-                                title="Adjust price manually"
-                              >
-                                <Edit3 size={16} />
-                              </button>
-                              <button className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all ${
-                                isOverridden 
-                                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/20' 
-                                  : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white'
+                            )}
+                            <button
+                              onClick={() => startEditing(cat.id, finalRate)}
+                              className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all"
+                              title="Adjust price manually"
+                            >
+                              <Edit3 size={16} />
+                            </button>
+                            <button className={`px-4 py-1.5 rounded-xl text-xs font-black transition-all ${isOverridden
+                                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-900/20'
+                                : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white'
                               }`}>
-                                {isOverridden ? 'Apply Manual' : 'Apply AI'}
-                              </button>
-                            </>
-                          )}
-                       </div>
+                              {isOverridden ? 'Apply Manual' : 'Apply AI'}
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -387,12 +388,12 @@ const RevenueManagement: React.FC<RevenueManagementProps> = ({ rooms, bookings, 
             <div>
               <h4 className="text-xs font-black text-slate-800 uppercase tracking-widest mb-1">Dynamic Strategy Status</h4>
               <p className="text-xs text-slate-500 leading-relaxed font-medium">
-                The Presidential Villa pricing is strictly governed by day-of-week rules (+15% Weekends / -10% Weekdays). 
+                The Presidential Villa pricing is strictly governed by day-of-week rules (+15% Weekends / -10% Weekdays).
                 Other categories are optimized using real-time occupancy data.
               </p>
             </div>
           </div>
-          
+
           <div className="p-5 bg-amber-50 rounded-3xl border border-amber-100 flex items-start gap-4">
             <div className="p-2 bg-amber-100 text-amber-600 rounded-lg shrink-0">
               <ShieldCheck size={18} />

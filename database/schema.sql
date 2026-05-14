@@ -317,3 +317,128 @@ CREATE TABLE payments (
     INDEX idx_booking (booking_id),
     INDEX idx_status (status)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+
+-- =====================================================
+-- MIGRATIONS TRACKING TABLE
+-- =====================================================
+CREATE TABLE IF NOT EXISTS _migrations (
+    id VARCHAR(100) PRIMARY KEY,
+    description VARCHAR(255) NOT NULL,
+    applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    checksum VARCHAR(64) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- STAFF CONVERSATIONS TABLE (Staff-to-Staff Chat)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS staff_conversations (
+    id VARCHAR(36) PRIMARY KEY,
+    company_id VARCHAR(36) NOT NULL,
+    participants JSON NOT NULL,
+    participant_names JSON NOT NULL,
+    participant_avatars JSON NOT NULL,
+    last_message TEXT,
+    last_timestamp TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    unread_count INT NOT NULL DEFAULT 0,
+    messages JSON,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    INDEX idx_company (company_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- AUDIT LOGS TABLE (Compliance & Activity Tracking)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id VARCHAR(36) PRIMARY KEY,
+    company_id VARCHAR(36),
+    user_id VARCHAR(36),
+    user_name VARCHAR(255),
+    action VARCHAR(50) NOT NULL,
+    resource VARCHAR(100) NOT NULL,
+    resource_id VARCHAR(36),
+    details JSON,
+    ip_address VARCHAR(45),
+    user_agent TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_company (company_id),
+    INDEX idx_action (action),
+    INDEX idx_resource (resource),
+    INDEX idx_created (created_at),
+    INDEX idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- SECURITY LOGS TABLE
+-- =====================================================
+CREATE TABLE IF NOT EXISTS security_logs (
+    id VARCHAR(36) PRIMARY KEY,
+    company_id VARCHAR(36),
+    event VARCHAR(255) NOT NULL,
+    details JSON,
+    severity ENUM('info', 'warning', 'critical') NOT NULL DEFAULT 'info',
+    ip_address VARCHAR(45),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_severity (severity),
+    INDEX idx_event (event),
+    INDEX idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- CONSENT RECORDS TABLE (GDPR)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS consent_records (
+    id VARCHAR(36) PRIMARY KEY,
+    company_id VARCHAR(36) NOT NULL,
+    guest_id VARCHAR(36) NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    granted BOOLEAN NOT NULL DEFAULT FALSE,
+    consent_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expiry_date TIMESTAMP NULL,
+    source VARCHAR(100),
+    notes TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    INDEX idx_company (company_id),
+    INDEX idx_guest (guest_id),
+    INDEX idx_type (type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- PRIVACY REQUESTS TABLE (DSAR)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS privacy_requests (
+    id VARCHAR(36) PRIMARY KEY,
+    company_id VARCHAR(36) NOT NULL,
+    guest_id VARCHAR(36),
+    guest_name VARCHAR(255) NOT NULL,
+    request_type ENUM('access', 'deletion', 'rectification', 'portability', 'objection') NOT NULL,
+    status ENUM('open', 'in_progress', 'completed', 'rejected') NOT NULL DEFAULT 'open',
+    description TEXT,
+    submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP NULL,
+    notes TEXT,
+    FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    INDEX idx_company (company_id),
+    INDEX idx_status (status),
+    INDEX idx_type (request_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- RETENTION POLICIES TABLE
+-- =====================================================
+CREATE TABLE IF NOT EXISTS retention_policies (
+    id VARCHAR(36) PRIMARY KEY,
+    company_id VARCHAR(36) NOT NULL,
+    data_type VARCHAR(100) NOT NULL,
+    retention_days INT NOT NULL,
+    auto_purge BOOLEAN NOT NULL DEFAULT FALSE,
+    description TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_company_type (company_id, data_type),
+    INDEX idx_company (company_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

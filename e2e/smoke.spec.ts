@@ -3,15 +3,12 @@ import { test, expect } from '@playwright/test';
 test('should load the landing page', async ({ page }) => {
   await page.goto('/');
   // Basic check for application presence
-  await expect(page).toHaveTitle(/KingsHMS/i);
+  await expect(page).toHaveTitle(/StayOS|KingsHMS/i);
 });
 
-test('should allow navigating to login', async ({ page }) => {
+test('should display login form on load', async ({ page }) => {
   await page.goto('/');
-  // Find a login button or link if it exists
-  const loginLink = page.getByRole('button', { name: /login|sign in/i }).first();
-  if (await loginLink.isVisible()) {
-    await loginLink.click();
-    await expect(page.url()).toContain('login');
-  }
+  // The login form is the root page if not logged in
+  const loginButton = page.getByRole('button', { name: /login|sign in|Sign In/i }).first();
+  await expect(loginButton).toBeVisible();
 });

@@ -137,7 +137,7 @@ const PublicBookingPortal: React.FC<PublicBookingPortalProps> = ({ rooms, catego
       location: 'Online Booking',
       nationality: 'Online Booking',
       ageGroup: '26-35',
-      companyId: 'luxestay'
+      companyId: 'stayos'
     };
 
     const newBooking: Booking = {
@@ -387,7 +387,7 @@ const PublicBookingPortal: React.FC<PublicBookingPortalProps> = ({ rooms, catego
           <div className="max-w-2xl mx-auto py-20 px-6">
             <div className="text-center mb-12">
               <span className="px-4 py-1.5 bg-indigo-50 text-indigo-600 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 inline-block">Direct Booking Portal</span>
-              <h1 className="text-5xl font-black text-slate-900 tracking-tight mb-4">Experience LuxeStay</h1>
+              <h1 className="text-5xl font-black text-slate-900 tracking-tight mb-4">Experience StayOS</h1>
               <p className="text-slate-500 font-medium">Book directly with us for the best rates and exclusive perks.</p>
             </div>
 
@@ -671,7 +671,7 @@ const PublicBookingPortal: React.FC<PublicBookingPortalProps> = ({ rooms, catego
               <CheckCircle2 size={48} className="animate-in zoom-in duration-500" />
             </div>
             <h1 className="text-4xl font-black text-slate-900 mb-4">You're All Set!</h1>
-            <p className="text-slate-500 font-medium mb-12">Your reservation at LuxeStay has been confirmed. A confirmation email has been sent to <strong>{guestInfo.email}</strong>.</p>
+            <p className="text-slate-500 font-medium mb-12">Your reservation at StayOS has been confirmed. A confirmation email has been sent to <strong>{guestInfo.email}</strong>.</p>
 
             <div className="bg-white p-6 rounded-[24px] border border-slate-100 shadow-sm text-left space-y-3 mb-10">
               <div className="flex justify-between text-xs">
@@ -708,7 +708,7 @@ const PublicBookingPortal: React.FC<PublicBookingPortalProps> = ({ rooms, catego
             <div className="p-2 bg-indigo-600 rounded-xl text-white">
               <Hotel size={24} />
             </div>
-            <span className="text-xl font-black text-slate-900 tracking-tight">LuxeStay</span>
+            <span className="text-xl font-black text-slate-900 tracking-tight">StayOS</span>
           </div>
 
           <div className="flex items-center bg-slate-100 p-1 rounded-2xl">
@@ -764,7 +764,7 @@ const PublicBookingPortal: React.FC<PublicBookingPortalProps> = ({ rooms, catego
             <div className="p-2 bg-slate-900 rounded-xl text-white">
               <Hotel size={18} />
             </div>
-            <span className="text-sm font-black text-slate-900 tracking-tight uppercase">LuxeStay Hotels & Resorts</span>
+            <span className="text-sm font-black text-slate-900 tracking-tight uppercase">StayOS Hotels & Resorts</span>
           </div>
           <div className="flex gap-8 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
             <a href="#" className="hover:text-indigo-600 transition-colors">Privacy</a>

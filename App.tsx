@@ -3,6 +3,7 @@ import Layout from './components/Layout';
 import LoginForm from './components/LoginForm';
 import { dbService } from './services/dbService';
 import { authService } from './services/authService';
+import { socketService } from './services/socketService';
 import {
   Room,
   Booking,
@@ -16,6 +17,8 @@ import {
   InAppNotification,
   Conversation,
   ChatMessage,
+  StaffConversation,
+  StaffMessage,
   MenuItem,
   UserRole,
   Language,
@@ -43,6 +46,10 @@ const StaffInbox = React.lazy(() => import('./components/StaffInbox'));
 const CategoryManagement = React.lazy(() => import('./components/CategoryManagement'));
 const MenuManagement = React.lazy(() => import('./components/MenuManagement'));
 const PublicBookingPortal = React.lazy(() => import('./components/PublicBookingPortal'));
+const StaffMessaging = React.lazy(() => import('./components/StaffMessaging'));
+const PrivacyHub = React.lazy(() => import('./components/PrivacyHub'));
+const SecurityDashboard = React.lazy(() => import('./components/SecurityDashboard'));
+const HelpGuide = React.lazy(() => import('./components/HelpGuide'));
 
 // Preload critical components
 const preloadCriticalComponents = () => {
@@ -114,8 +121,9 @@ const App: React.FC = () => {
   const [staffEmails, setStaffEmails] = useState<StaffEmail[]>([]);
   const [notifications, setNotifications] = useState<InAppNotification[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [staffConversations, setStaffConversations] = useState<StaffConversation[]>([]);
   const [menu, setMenu] = useState<MenuItem[]>([]);
-  const [currentCompanyId, setCurrentCompanyId] = useState<string>('luxestay');
+  const [currentCompanyId, setCurrentCompanyId] = useState<string>('stayos');
 
   // Initialize DB - Load essential data first for faster initial load
   useEffect(() => {
@@ -137,7 +145,7 @@ const App: React.FC = () => {
       // Load remaining data in background with lower priority
       setTimeout(async () => {
         const [
-          b, t, g, tpl, f, e, n, conv, m
+          b, t, g, tpl, f, e, n, conv, m, sc
         ] = await Promise.all([
           dbService.getAll('bookings'),
           dbService.getAll('tasks'),
@@ -147,7 +155,8 @@ const App: React.FC = () => {
           dbService.getAll('emails'),
           dbService.getAll('notifications'),
           dbService.getAll('conversations', currentCompanyId),
-          dbService.getAll('menu', currentCompanyId)
+          dbService.getAll('menu', currentCompanyId),
+          dbService.getAll('staff_conversations', currentCompanyId)
         ]);
 
         setBookings(b as Booking[]);
@@ -159,17 +168,64 @@ const App: React.FC = () => {
         setNotifications(n as InAppNotification[]);
         setConversations(conv as Conversation[]);
         setMenu(m as MenuItem[]);
+        setStaffConversations(sc as StaffConversation[]);
       }, 100); // Small delay to prioritize initial render
     };
     initEssential();
   }, [currentCompanyId]);
 
+  // Socket: join conversation rooms when staff-chat tab is active
+  useEffect(() => {
+    if (activeTab === 'staff-chat' && socketService.connected) {
+      staffConversations.forEach(conv => socketService.joinConversation(conv.id));
+    }
+  }, [activeTab, staffConversations.length, socketService.connected]);
+
+  // Socket: listen for incoming messages
+  useEffect(() => {
+    const unsub = socketService.onNewMessage(({ conversationId, message }) => {
+      setStaffConversations(prev => {
+        const existing = prev.find(c => c.id === conversationId);
+        if (!existing) return prev;
+        if (existing.messages.some(m => m.id === message.id)) return prev;
+
+        return prev.map(conv => {
+          if (conv.id === conversationId) {
+            return {
+              ...conv,
+              messages: [...conv.messages, message],
+              lastMessage: message.text,
+              lastTimestamp: message.timestamp,
+              unreadCount: activeTab === 'staff-chat' ? conv.unreadCount : conv.unreadCount + 1,
+            };
+          }
+          return conv;
+        });
+      });
+    });
+    return unsub;
+  }, [activeTab]);
+
+  // Socket: on connect after login, join current conversation rooms
+  useEffect(() => {
+    if (socketService.connected && activeTab === 'staff-chat') {
+      staffConversations.forEach(conv => socketService.joinConversation(conv.id));
+    }
+  }, [socketService.connected]);
+
   const handleLogin = (user: StaffMember) => {
     setCurrentUser(user);
     setIsLoggedIn(true);
+    setTimeout(() => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('session_token') : null;
+      if (token) {
+        socketService.connect(token);
+      }
+    }, 100);
   };
 
   const handleLogout = () => {
+    socketService.disconnect();
     setIsLoggedIn(false);
     setCurrentUser(null);
   };
@@ -181,7 +237,7 @@ const App: React.FC = () => {
     // Also update in DB
     const notification = notifications.find(n => n.id === id);
     if (notification) {
-      dbService.update('notifications', id, { ...notification, read: true }).catch(console.error);
+      dbService.update('notifications', id, { ...notification, read: true }, currentCompanyId).catch(console.error);
     }
   };
 
@@ -207,7 +263,7 @@ const App: React.FC = () => {
 
     setNotifications(prev => [...newNotifications, ...prev]);
     newNotifications.forEach(n => {
-      dbService.create('notifications', n).catch(console.error);
+      dbService.create('notifications', n, currentCompanyId).catch(console.error);
     });
   };
 
@@ -227,7 +283,7 @@ const App: React.FC = () => {
           lastMessage: text,
           lastTimestamp: newMessage.timestamp
         };
-        dbService.update('conversations', conversationId, updatedConv).catch(console.error);
+        dbService.update('conversations', conversationId, updatedConv, currentCompanyId).catch(console.error);
         return updatedConv;
       }
       return conv;
@@ -238,7 +294,44 @@ const App: React.FC = () => {
     setConversations(prev => prev.map(conv => {
       if (conv.id === conversationId && conv.unreadCount > 0) {
         const updatedConv = { ...conv, unreadCount: 0 };
-        dbService.update('conversations', conversationId, updatedConv).catch(console.error);
+        dbService.update('conversations', conversationId, updatedConv, currentCompanyId).catch(console.error);
+        return updatedConv;
+      }
+      return conv;
+    }));
+  };
+
+  const handleSendStaffMessage = (conversationId: string, text: string) => {
+    const newMessage: StaffMessage = {
+      id: Date.now().toString(),
+      senderId: currentUser?.id || '',
+      senderName: currentUser?.name || 'Unknown',
+      text,
+      timestamp: new Date().toISOString(),
+      read: true
+    };
+
+    setStaffConversations(prev => prev.map(conv => {
+      if (conv.id === conversationId) {
+        const updatedConv = {
+          ...conv,
+          messages: [...conv.messages, newMessage],
+          lastMessage: text,
+          lastTimestamp: newMessage.timestamp
+        };
+        dbService.update('staff_conversations', conversationId, updatedConv, currentCompanyId).catch(console.error);
+        socketService.sendMessage(conversationId, newMessage);
+        return updatedConv;
+      }
+      return conv;
+    }));
+  };
+
+  const handleMarkStaffConvRead = (conversationId: string) => {
+    setStaffConversations(prev => prev.map(conv => {
+      if (conv.id === conversationId && conv.unreadCount > 0) {
+        const updatedConv = { ...conv, unreadCount: 0 };
+        dbService.update('staff_conversations', conversationId, updatedConv, currentCompanyId).catch(console.error);
         return updatedConv;
       }
       return conv;
@@ -257,7 +350,10 @@ const App: React.FC = () => {
     if (isLoading) {
       return (
         <div className="flex items-center justify-center h-full">
-          <div className="text-white">Loading...</div>
+          <div className="text-center space-y-4 animate-fade-in-up">
+            <div className="w-12 h-12 bg-indigo-500/20 rounded-2xl mx-auto animate-pulse" />
+            <div className="text-white/60 font-semibold text-sm">Loading dashboard...</div>
+          </div>
         </div>
       );
     }
@@ -340,7 +436,7 @@ const App: React.FC = () => {
             bookings={bookings}
             onStatusChange={async (roomId, newStatus) => {
               try {
-                const updatedRoom = await dbService.update<Room>('rooms', roomId, { status: newStatus });
+                const updatedRoom = await dbService.update<Room>('rooms', roomId, { status: newStatus }, currentCompanyId);
                 if (updatedRoom) {
                   setRooms(prev => prev.map(r => r.id === roomId ? updatedRoom : r));
                 }
@@ -366,6 +462,22 @@ const App: React.FC = () => {
             }}
           />
         );
+      case 'guests':
+        return (
+          <div className="text-white p-8">
+            <h2 className="text-2xl font-black mb-4">Guest Registry</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {guests.map(guest => (
+                <div key={guest.id} className="bg-white p-6 rounded-2xl border border-slate-200 text-slate-900">
+                  <p className="font-bold text-lg">{guest.name}</p>
+                  <p className="text-sm text-slate-500">{guest.email}</p>
+                  <p className="text-sm text-slate-500">{guest.phone}</p>
+                  <p className="text-xs text-slate-400 mt-2">{guest.location} &bull; {guest.nationality}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
       case 'bookings':
         return (
           <BookingForm
@@ -384,7 +496,7 @@ const App: React.FC = () => {
             tasks={tasks}
             onUpdateStaffStatus={async (id, status) => {
               try {
-                const updatedStaff = await dbService.update<StaffMember>('staff', id, { status });
+                const updatedStaff = await dbService.update<StaffMember>('staff', id, { status }, currentCompanyId);
                 if (updatedStaff) {
                   setStaff(prev => prev.map(s => s.id === id ? updatedStaff : s));
                 }
@@ -396,7 +508,7 @@ const App: React.FC = () => {
             onDeleteStaff={async (id) => {
               if (window.confirm('Are you sure you want to remove this staff member?')) {
                 try {
-                  const success = await dbService.delete('staff', id);
+                  const success = await dbService.delete('staff', id, currentCompanyId);
                   if (success) {
                     setStaff(prev => prev.filter(s => s.id !== id));
                   }
@@ -418,7 +530,7 @@ const App: React.FC = () => {
                 };
 
                 const updatedKeys = [...(staffMember.accessKeys || []), newKey];
-                const updatedStaff = await dbService.update<StaffMember>('staff', staffId, { accessKeys: updatedKeys });
+                const updatedStaff = await dbService.update<StaffMember>('staff', staffId, { accessKeys: updatedKeys }, currentCompanyId);
 
                 if (updatedStaff) {
                   setStaff(prev => prev.map(s => s.id === staffId ? updatedStaff : s));
@@ -436,7 +548,7 @@ const App: React.FC = () => {
                   k.id === keyId ? { ...k, active: false } : k
                 );
 
-                const updatedStaff = await dbService.update<StaffMember>('staff', staffId, { accessKeys: updatedKeys });
+                const updatedStaff = await dbService.update<StaffMember>('staff', staffId, { accessKeys: updatedKeys }, currentCompanyId);
 
                 if (updatedStaff) {
                   setStaff(prev => prev.map(s => s.id === staffId ? updatedStaff : s));
@@ -471,7 +583,7 @@ const App: React.FC = () => {
             templates={templates}
             onUpdateStatus={async (taskId, status) => {
               try {
-                const updatedTask = await dbService.update<Task>('tasks', taskId, { status });
+                const updatedTask = await dbService.update<Task>('tasks', taskId, { status }, currentCompanyId);
                 if (updatedTask) {
                   setTasks(prev => prev.map(t => t.id === taskId ? updatedTask : t));
                 }
@@ -481,7 +593,7 @@ const App: React.FC = () => {
             }}
             onUpdatePriority={async (taskId, priority) => {
               try {
-                const updatedTask = await dbService.update<Task>('tasks', taskId, { priority });
+                const updatedTask = await dbService.update<Task>('tasks', taskId, { priority }, currentCompanyId);
                 if (updatedTask) {
                   setTasks(prev => prev.map(t => t.id === taskId ? updatedTask : t));
                 }
@@ -491,7 +603,7 @@ const App: React.FC = () => {
             }}
             onUpdateAssignedStaff={async (taskId, staffId) => {
               try {
-                const updatedTask = await dbService.update<Task>('tasks', taskId, { assignedStaffId: staffId });
+                const updatedTask = await dbService.update<Task>('tasks', taskId, { assignedStaffId: staffId }, currentCompanyId);
                 if (updatedTask) {
                   setTasks(prev => prev.map(t => t.id === taskId ? updatedTask : t));
                 }
@@ -534,6 +646,34 @@ const App: React.FC = () => {
         );
       case 'inbox':
         return <StaffInbox emails={staffEmails} />;
+      case 'staff-chat':
+        return (
+          <StaffMessaging
+            conversations={staffConversations}
+            staff={staff}
+            currentUserId={currentUser?.id || ''}
+            onSendMessage={handleSendStaffMessage}
+            onMarkAsRead={handleMarkStaffConvRead}
+          />
+        );
+      case 'privacy':
+        return (
+          <PrivacyHub
+            guests={guests}
+            staff={staff}
+            currentUser={currentUser!}
+            language={language}
+          />
+        );
+      case 'security':
+        return (
+          <SecurityDashboard
+            currentUser={currentUser!}
+            language={language}
+          />
+        );
+      case 'help':
+        return <HelpGuide />;
       case 'settings':
         return (
           <Settings
@@ -552,7 +692,14 @@ const App: React.FC = () => {
 
   if (isPublicBooking) {
     return (
-      <Suspense fallback={<div className="flex items-center justify-center h-screen bg-slate-50"><div className="text-slate-600">Loading Booking Portal...</div></div>}>
+      <Suspense fallback={
+        <div className="flex items-center justify-center h-screen bg-slate-50">
+          <div className="text-center space-y-4 animate-fade-in-up">
+            <div className="w-16 h-16 bg-indigo-100 rounded-2xl mx-auto animate-pulse" />
+            <div className="text-slate-600 font-semibold">Loading Booking Portal...</div>
+          </div>
+        </div>
+      }>
         <PublicBookingPortal
           rooms={rooms}
           categories={categories}
@@ -597,8 +744,23 @@ const App: React.FC = () => {
       language={language}
       onLanguageChange={setLanguage}
     >
-      <Suspense fallback={<div className="flex items-center justify-center h-full text-white">Loading...</div>}>
-        {renderContent()}
+      <Suspense fallback={
+        <div className="animate-fade-in p-8 space-y-8">
+          <div className="h-8 w-48 bg-white/5 rounded-xl animate-shimmer" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[1,2,3,4].map((_, i) => (
+              <div key={i} className="bg-white/5 rounded-2xl h-32 animate-shimmer" style={{ animationDelay: `${i * 0.1}s` }} />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div className="bg-white/5 rounded-2xl h-[400px] animate-shimmer" />
+            <div className="bg-white/5 rounded-2xl h-[400px] animate-shimmer" />
+          </div>
+        </div>
+      }>
+        <div key={activeTab} className="animate-fade-in-up">
+          {renderContent()}
+        </div>
       </Suspense>
 
       {showStaffForm && (

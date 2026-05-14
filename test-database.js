@@ -12,7 +12,11 @@ async function testFirebaseConfig() {
     try {
         const { app, analytics, storage } = await import('./services/firebase.ts');
         console.log('✅ Firebase app initialized successfully');
-        console.log('✅ Firebase analytics available');
+        if (analytics) {
+            console.log('✅ Firebase analytics available');
+        } else {
+            console.log('⚠️ Firebase analytics disabled (expected on localhost)');
+        }
         console.log('✅ Firebase storage available');
         console.log(`📦 Firebase Project: ${app.options.projectId}`);
         console.log(`🔑 API Key: ${app.options.apiKey ? '***configured***' : '❌ missing'}`);

@@ -8,55 +8,71 @@ interface EmailOptions {
 }
 
 class EmailService {
-  private transporter: nodemailer.Transporter;
+  private transporter: nodemailer.Transporter | null = null;
 
   constructor() {
-    // For demo purposes, we'll use a test SMTP service
-    // In production, you'd use a real SMTP service like SendGrid, Mailgun, etc.
-    this.transporter = nodemailer.createTransport({
-      host: 'smtp.ethereal.email',
-      port: 587,
-      secure: false,
-      auth: {
-        user: process.env.EMAIL_USER || 'demo@example.com',
-        pass: process.env.EMAIL_PASS || 'demo-password'
-      }
-    });
+    // Transporter is lazily loaded to ensure environment variables are present
+  }
+
+  private async getTransporter() {
+    const host = process.env.VITE_SMTP_HOST || process.env.SMTP_HOST || 'smtp.ethereal.email';
+    const port = parseInt(process.env.VITE_SMTP_PORT || process.env.SMTP_PORT || '587', 10);
+    let user = process.env.VITE_SMTP_USER || process.env.SMTP_USER || '';
+    let pass = process.env.VITE_SMTP_PASS || process.env.SMTP_PASS || '';
+
+    if (host === 'smtp.ethereal.email' && (!user || !pass)) {
+      console.log('No SMTP credentials provided. Creating a temporary Ethereal test account...');
+      const testAccount = await nodemailer.createTestAccount();
+      user = testAccount.user;
+      pass = testAccount.pass;
+      console.log(`Test account created: ${user}`);
+    }
+
+    if (!this.transporter || (this.transporter as any).options?.host !== host) {
+      this.transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: user ? { user, pass } : undefined
+      });
+    }
+    return this.transporter;
   }
 
   async sendEmail(options: EmailOptions): Promise<boolean> {
     try {
-      // For demo purposes, log the email instead of sending it
-      console.log('=== EMAIL WOULD BE SENT ===');
-      console.log('To:', options.to);
-      console.log('Subject:', options.subject);
-      console.log('HTML Content Length:', options.html.length);
-      console.log('Text Content Length:', options.text?.length || 0);
-      console.log('=== EMAIL CONTENT PREVIEW ===');
-      console.log('HTML:', options.html.substring(0, 200) + '...');
-      if (options.text) {
-        console.log('Text:', options.text.substring(0, 200) + '...');
-      }
-      console.log('=== END EMAIL PREVIEW ===');
+      const transporter = await this.getTransporter();
+      const from = process.env.VITE_SMTP_FROM || process.env.SMTP_FROM || '"StayOS Hotels" <noreply@luxestay.com>';
 
-      // In production, uncomment the following lines:
-      /*
       const mailOptions = {
-        from: process.env.EMAIL_FROM || '"LuxeStay Hotels" <noreply@luxestay.com>',
+        from,
         to: options.to,
         subject: options.subject,
         html: options.html,
         text: options.text
       };
 
-      const info = await this.transporter.sendMail(mailOptions);
-      console.log('Email sent successfully:', info.messageId);
-      */
+      console.log('Sending email...');
+      console.log('To:', options.to);
+      console.log('Subject:', options.subject);
+
+      const info = await transporter.sendMail(mailOptions);
+      console.log('✅ Email sent successfully:', info.messageId);
+
+      // If using testing ethereal email, log the URL to preview the email
+      if (info.messageId && (transporter as any).options?.host === 'smtp.ethereal.email') {
+        const previewUrl = nodemailer.getTestMessageUrl(info);
+        if (previewUrl) {
+          console.log('Preview URL:', previewUrl);
+        }
+      }
 
       return true;
     } catch (error) {
-      console.error('Failed to send email:', error);
-      // For demo purposes, we'll log but not throw - in production you'd want to handle this properly
+      console.error('❌ Failed to send email:', error);
+      // Fallback in case actual sending fails
+      console.log('=== FALLBACK RAW EMAIL CONTENT ===');
+      console.log('HTML:', options.html.substring(0, 200) + '...');
       return false;
     }
   }
@@ -111,13 +127,13 @@ class EmailService {
           <div class="container">
             <div class="card">
               <div class="header">
-                <div class="brand">LuxeStay</div>
+                <div class="brand">StayOS</div>
                 <div class="headline">Booking Confirmed</div>
                 <div class="muted" style="color:#cbd5f5;">Your reservation is secured</div>
               </div>
               <div class="content">
                 <p style="margin:0 0 10px 0;">Hi ${guest.name},</p>
-                <p class="muted" style="margin:0 0 18px 0;">Thank you for booking with LuxeStay. Below is your reservation summary.</p>
+                <p class="muted" style="margin:0 0 18px 0;">Thank you for booking with StayOS. Below is your reservation summary.</p>
 
                 <div class="summary">
                   <div class="label">Confirmation</div>
@@ -183,11 +199,11 @@ class EmailService {
                   <a class="cta" href="https://luxestay.com">View Reservation</a>
                 </div>
 
-                <p style="margin:18px 0 0;">Warm regards,<br><strong>The LuxeStay Team</strong></p>
+                <p style="margin:18px 0 0;">Warm regards,<br><strong>The StayOS Team</strong></p>
               </div>
             </div>
             <div class="footer">
-              LuxeStay Hotels & Resorts &bull; 123 Luxury Avenue, Paradise City
+              StayOS Hotels & Resorts &bull; 123 Luxury Avenue, Paradise City
             </div>
           </div>
         </body>
@@ -198,7 +214,7 @@ class EmailService {
 
         Hi ${guest.name},
 
-        Thanks for booking with LuxeStay! Your reservation is confirmed.
+        Thanks for booking with StayOS! Your reservation is confirmed.
 
         Booking Details:
         - Confirmation: LS-${booking.id}
@@ -219,7 +235,7 @@ class EmailService {
         We look forward to your stay.
 
         Best regards,
-        The LuxeStay Team
+        The StayOS Team
       `
     };
   }
@@ -285,10 +301,10 @@ class EmailService {
 
               <p>Enjoy your meal!</p>
 
-              <p>Best regards,<br>The LuxeStay Culinary Team</p>
+              <p>Best regards,<br>The StayOS Culinary Team</p>
             </div>
             <div class="footer">
-              <p>LuxeStay Hotels & Resorts | In-Room Dining Service</p>
+              <p>StayOS Hotels & Resorts | In-Room Dining Service</p>
             </div>
           </div>
         </body>
@@ -314,7 +330,7 @@ class EmailService {
         Enjoy your meal!
 
         Best regards,
-        The LuxeStay Culinary Team
+        The StayOS Culinary Team
       `
     };
   }

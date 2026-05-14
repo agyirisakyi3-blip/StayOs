@@ -52,7 +52,7 @@ Your KingsHMS uses a **modern serverless architecture**:
 
 ### **Step 1**: Open your browser to the main app
 
-```
+```text
 http://localhost:3000
 ```
 
@@ -133,7 +133,7 @@ document.head.appendChild(script);
 
 ### **Perfect Score**
 
-```
+```text
 📊 BACK-END TEST SUMMARY
 ════════════════════════════════════════════════════════════
 Total Tests:  45
@@ -147,7 +147,7 @@ Success Rate: 100.0%
 
 ### **Good Score** (with warnings)
 
-```
+```text
 Total Tests:  45
 Passed:       42 ✅
 Failed:       0 ❌
@@ -258,7 +258,7 @@ console.log('Injection:', security.isNoSQLInjection("'; DROP TABLE--")); // true
 
 ### **Global**
 
-13. **companies** - Multi-tenant company accounts
+1. **companies** - Multi-tenant company accounts
 
 ---
 

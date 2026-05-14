@@ -5,7 +5,7 @@ import {
 } from './security';
 import { logError, trackEvent } from './monitoringService';
 import { v4 as uuidv4 } from 'uuid';
-import { AuditLog, AuditAction } from '../types';
+import { AuditLog, AuditAction, ConsentRecord, PrivacyRequest, DataRetentionPolicy } from '../types';
 import {
     INITIAL_ROOMS,
     INITIAL_BOOKINGS,
@@ -16,14 +16,19 @@ import {
     INITIAL_STAFF,
     INITIAL_FEEDBACK,
     INITIAL_CONVERSATIONS,
-    INITIAL_MENU
+    INITIAL_MENU,
+    INITIAL_STAFF_CONVERSATIONS,
+    INITIAL_CONSENT_RECORDS,
+    INITIAL_PRIVACY_REQUESTS,
+    INITIAL_RETENTION_POLICIES
 } from '../constants';
 
 // Table name type definition
 export type TableName =
     | 'companies' | 'rooms' | 'bookings' | 'guests' | 'categories'
     | 'tasks' | 'templates' | 'staff' | 'feedback' | 'emails'
-    | 'notifications' | 'conversations' | 'menu' | 'audit_logs' | 'security_logs';
+    | 'notifications' | 'conversations' | 'menu' | 'audit_logs' | 'security_logs'
+    | 'staff_conversations' | 'consent_records' | 'privacy_requests' | 'retention_policies';
 
 const API_Base = 'http://localhost:3001/api';
 
@@ -40,14 +45,27 @@ const getFallbackData = (table: TableName): any[] => {
         case 'feedback': return INITIAL_FEEDBACK;
         case 'conversations': return INITIAL_CONVERSATIONS;
         case 'menu': return INITIAL_MENU;
+        case 'staff_conversations': return INITIAL_STAFF_CONVERSATIONS;
+        case 'consent_records': return INITIAL_CONSENT_RECORDS;
+        case 'privacy_requests': return INITIAL_PRIVACY_REQUESTS;
+        case 'retention_policies': return INITIAL_RETENTION_POLICIES;
         default: return [];
     }
 };
 
+async function fetchWithTokenRefresh(url: string, options: RequestInit = {}): Promise<Response> {
+    const response = await fetch(url, options);
+    const newToken = response.headers.get('X-New-Session-Token');
+    if (newToken && typeof window !== 'undefined' && window.localStorage) {
+        localStorage.setItem('session_token', newToken);
+    }
+    return response;
+}
+
 class DatabaseService {
     private isCompanyScoped(table: TableName): boolean {
         const companyScopedTables: TableName[] = [
-            'rooms', 'bookings', 'guests', 'categories', 'tasks', 'staff', 'feedback', 'emails', 'notifications', 'conversations', 'menu'
+            'rooms', 'bookings', 'guests', 'categories', 'tasks', 'staff', 'feedback', 'emails', 'notifications', 'conversations', 'menu', 'staff_conversations', 'consent_records', 'privacy_requests', 'retention_policies'
         ];
         return companyScopedTables.includes(table);
     }
@@ -66,6 +84,17 @@ class DatabaseService {
         }
     }
 
+    private getAuthHeaders(): Record<string, string> {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (typeof window !== 'undefined' && window.localStorage) {
+            const token = localStorage.getItem('session_token');
+            if (token) {
+                headers['X-Session-Token'] = token;
+            }
+        }
+        return headers;
+    }
+
     async getAll<T>(table: TableName, companyId?: string): Promise<T[]> {
         let url = `${API_Base}/${table}`;
         if (companyId && this.isCompanyScoped(table)) {
@@ -73,9 +102,12 @@ class DatabaseService {
         }
 
         try {
-            const response = await fetch(url);
+            const response = await fetchWithTokenRefresh(url, { headers: this.getAuthHeaders() });
+            if (response.status === 401 || response.status === 403) {
+                console.warn(`Auth denied for ${table} — using local fallback.`);
+                throw new Error('Auth denied');
+            }
             if (!response.ok) {
-                // Treat 500/503 as offline/demo mode triggers without logging critical errors
                 throw new Error(`API Unavailable (${response.statusText})`);
             }
             return await response.json();
@@ -95,20 +127,21 @@ class DatabaseService {
 
     async getById<T>(table: TableName, id: string, companyId?: string): Promise<T | undefined> {
         // Validate ID locally first
+        let sanitizedId: string;
         try {
-            sanitizeId(id);
+            sanitizedId = sanitizeId(id);
         } catch (error) {
             console.error('Invalid ID:', error);
             return undefined;
         }
 
-        let url = `${API_Base}/${table}/${id}`;
+        let url = `${API_Base}/${table}/${sanitizedId}`;
         if (companyId && this.isCompanyScoped(table)) {
             url += `?companyId=${encodeURIComponent(companyId)}`;
         }
 
         try {
-            const response = await fetch(url);
+            const response = await fetchWithTokenRefresh(url, { headers: this.getAuthHeaders() });
             if (response.status === 404) return undefined;
             if (!response.ok) throw new Error('API Error');
             return await response.json();
@@ -130,9 +163,9 @@ class DatabaseService {
         }
 
         try {
-            const response = await fetch(url, {
+            const response = await fetchWithTokenRefresh(url, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: this.getAuthHeaders(),
                 body: JSON.stringify(sanitized)
             });
 
@@ -149,7 +182,10 @@ class DatabaseService {
             }
             // For demo purposes, persist to localStorage when API is not available
             const localData = this.getLocalData(table);
-            const newItem = { ...sanitized, id: sanitized.id || uuidv4() };
+            const newItem: any = { ...sanitized, id: sanitized.id || uuidv4() };
+            if (companyId && this.isCompanyScoped(table)) {
+                newItem.companyId = companyId;
+            }
             localData.push(newItem);
             this.setLocalData(table, localData);
             trackEvent('resource_created_local', { table, companyId });
@@ -157,13 +193,18 @@ class DatabaseService {
         }
     }
 
-    async update<T>(table: TableName, id: string, updates: any): Promise<T | undefined> {
+    async update<T>(table: TableName, id: string, updates: any, companyId?: string): Promise<T | undefined> {
         const sanitized = sanitizeObject(updates);
 
+        let url = `${API_Base}/${table}/${id}`;
+        if (companyId && this.isCompanyScoped(table)) {
+            url += `?companyId=${encodeURIComponent(companyId)}`;
+        }
+
         try {
-            const response = await fetch(`${API_Base}/${table}/${id}`, {
+            const response = await fetchWithTokenRefresh(url, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
+                headers: this.getAuthHeaders(),
                 body: JSON.stringify(sanitized)
             });
 
@@ -186,10 +227,16 @@ class DatabaseService {
         }
     }
 
-    async delete(table: TableName, id: string): Promise<boolean> {
+    async delete(table: TableName, id: string, companyId?: string): Promise<boolean> {
+        let url = `${API_Base}/${table}/${id}`;
+        if (companyId && this.isCompanyScoped(table)) {
+            url += `?companyId=${encodeURIComponent(companyId)}`;
+        }
+
         try {
-            const response = await fetch(`${API_Base}/${table}/${id}`, {
-                method: 'DELETE'
+            const response = await fetchWithTokenRefresh(url, {
+                method: 'DELETE',
+                headers: this.getAuthHeaders()
             });
             return response.ok;
         } catch (error) {

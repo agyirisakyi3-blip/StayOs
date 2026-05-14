@@ -22,14 +22,14 @@ describe('Security Utilities', () => {
   });
 
   describe('sanitizeObject', () => {
-    it('should remove MongoDB operators', () => {
+    it('should sanitize MongoDB operators', () => {
       const input = {
         name: 'Normal',
         '$gt': 10,
         'nested.prop': 'value'
       };
       const result = sanitizeObject(input);
-      expect(result).toEqual({ name: 'Normal' });
+      expect(result).toEqual({ name: 'Normal', gt: 10, nested_prop: 'value' });
       expect(result).not.toHaveProperty('$gt');
       expect(result).not.toHaveProperty('nested.prop');
     });

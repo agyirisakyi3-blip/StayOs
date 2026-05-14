@@ -127,6 +127,26 @@ export interface ChatMessage {
   translatedText?: string;
 }
 
+export interface StaffMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  text: string;
+  timestamp: string;
+  read: boolean;
+}
+
+export interface StaffConversation {
+  id: string;
+  participants: string[];
+  participantNames: string[];
+  participantAvatars: string[];
+  lastMessage: string;
+  lastTimestamp: string;
+  unreadCount: number;
+  messages: StaffMessage[];
+}
+
 export interface Conversation {
   id: string;
   guestId: string;
@@ -269,7 +289,11 @@ export enum AuditAction {
   LOGIN = 'LOGIN',
   LOGOUT = 'LOGOUT',
   ACCESS = 'ACCESS',
-  PASSWORD_RESET = 'PASSWORD_RESET'
+  PASSWORD_RESET = 'PASSWORD_RESET',
+  EXPORT = 'EXPORT',
+  ANONYMIZE = 'ANONYMIZE',
+  CONSENT_CHANGE = 'CONSENT_CHANGE',
+  RETENTION_PURGE = 'RETENTION_PURGE'
 }
 
 export interface AuditLog {
@@ -279,10 +303,70 @@ export interface AuditLog {
   userName: string;
   companyId: string;
   action: AuditAction;
-  resource: string; // e.g. 'rooms', 'bookings'
+  resource: string;
   resourceId?: string;
-  details: string; // JSON string or plain text
+  details: string;
   ipAddress?: string;
   userAgent?: string;
+}
+
+export enum DataClassification {
+  PUBLIC = 'public',
+  INTERNAL = 'internal',
+  SENSITIVE = 'sensitive',
+  RESTRICTED = 'restricted'
+}
+
+export enum ConsentType {
+  MARKETING_EMAIL = 'marketing_email',
+  MARKETING_SMS = 'marketing_sms',
+  DATA_PROCESSING = 'data_processing',
+  THIRD_PARTY_SHARING = 'third_party_sharing',
+  SERVICE_COMMS = 'service_comms'
+}
+
+export interface ConsentRecord {
+  id: string;
+  guestId: string;
+  type: ConsentType;
+  granted: boolean;
+  timestamp: string;
+  source: 'check_in' | 'online' | 'staff_entry';
+  expiryDate?: string;
+}
+
+export interface PrivacyRequest {
+  id: string;
+  guestId: string;
+  guestName: string;
+  type: 'access' | 'erasure' | 'portability' | 'rectification';
+  status: 'open' | 'in_progress' | 'completed' | 'rejected';
+  requestedAt: string;
+  completedAt?: string;
+  notes: string;
+}
+
+export interface DataRetentionPolicy {
+  id: string;
+  dataType: string;
+  retentionDays: number;
+  autoPurge: boolean;
+  description: string;
+}
+
+export interface RetentionReport {
+  dataType: string;
+  totalRecords: number;
+  expiringSoon: number;
+  pastRetention: number;
+  retentionDays: number;
+}
+
+export interface PrivacyMetrics {
+  totalGuests: number;
+  consentRate: number;
+  openRequests: number;
+  expiringRecords: number;
+  pastRetention: number;
 }
 

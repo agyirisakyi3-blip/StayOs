@@ -30,7 +30,7 @@ const RoomTypeForm: React.FC<RoomTypeFormProps> = ({ onClose, onSubmit }) => {
     e.preventDefault();
     onSubmit({
       id: `cat-${Math.random().toString(36).substr(2, 9)}`,
-      companyId: 'luxestay',
+      companyId: 'stayos',
       name,
       basePrice,
       capacity,
